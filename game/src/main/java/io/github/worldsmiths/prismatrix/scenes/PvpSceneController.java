@@ -1,0 +1,83 @@
+package io.github.worldsmiths.prismatrix.scenes;
+
+import io.github.worldsmiths.prismatrix.pvp.MatchKernel;
+import io.github.worldsmiths.prismatrix.pvp.MatchRules;
+import io.github.worldsmiths.prismatrix.pvp.NoviceAiPolicy;
+import io.github.worldsmiths.prismatrix.pvp.PvpPresentation;
+import io.github.worldsmiths.prismatrix.pvp.SeatId;
+import io.github.worldsmiths.prismatrix.pvp.TacticianAiPolicy;
+import java.util.Random;
+
+public final class PvpSceneController implements SceneController {
+
+    private static final PvpSceneController INSTANCE = new PvpSceneController();
+
+    private MatchKernel kernel;
+    private PvpPresentation presentation;
+
+    private PvpSceneController() {}
+
+    public static PvpSceneController instance() {
+        return INSTANCE;
+    }
+
+    @Override
+    public String name() {
+        return SceneNames.PVP;
+    }
+
+    @Override
+    public boolean pollsMenuUi() {
+        return false;
+    }
+
+    @Override
+    public void onEnter(SceneRuntime runtime) {
+        disposePlay();
+        boolean tactician = runtime.matchDraftTactician();
+        runtime.setLastPvpTactician(tactician);
+        MatchRules rules =
+                MatchRules.builder().orbColors(runtime.menuOrbColors()).build();
+        kernel = new MatchKernel(rules, new Random());
+        presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        tactician ? new TacticianAiPolicy() : new NoviceAiPolicy(),
+                        runtime.services().d3(),
+                        new Random());
+    }
+
+    @Override
+    public void onExit(SceneRuntime runtime) {
+        disposePlay();
+    }
+
+    @Override
+    public void update(SceneRuntime runtime, float delta) {
+        if (presentation == null) {
+            return;
+        }
+        int[] size = runtime.screenSize();
+        presentation.update(runtime.services().input(), size[0], size[1]);
+    }
+
+    @Override
+    public void render(SceneRuntime runtime) {
+        if (presentation == null || runtime.font() == null) {
+            return;
+        }
+        int[] size = runtime.screenSize();
+        presentation.render(
+                runtime.services().draw2d(), runtime.font(), size[0], size[1]);
+    }
+
+    private void disposePlay() {
+        if (presentation != null) {
+            presentation.dispose();
+            presentation = null;
+        }
+        kernel = null;
+    }
+}

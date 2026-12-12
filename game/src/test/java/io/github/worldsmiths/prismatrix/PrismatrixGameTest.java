@@ -15,6 +15,7 @@ import io.github.worldsmiths.prismatrix.menu.MenuHub;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.WorldSelect;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
+import io.github.worldsmiths.prismatrix.scenes.SceneNames;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -36,12 +37,14 @@ class PrismatrixGameTest {
         PrismatrixGame game = new PrismatrixGame();
 
         assertDoesNotThrow(() -> game.create(services));
+        assertEquals("Prismatrix", services.graphics().lastTitle());
+        assertEquals(SceneNames.HUB, services.scenes().current().name);
+        assertTrue(game.menuModeForTest());
+        game.renderOverlay();
+
         assertDoesNotThrow(() -> game.update(0.016f));
         assertDoesNotThrow(() -> game.render());
         assertDoesNotThrow(game::dispose);
-
-        assertEquals("Prismatrix", services.graphics().lastTitle());
-        assertEquals("prismatrix", services.scenes().current().name);
     }
 
     @Test
@@ -598,7 +601,7 @@ class PrismatrixGameTest {
         return services;
     }
 
-    private static void seedHubMeasures(FakeUiKit uiKit) {
+    static void seedHubMeasures(FakeUiKit uiKit) {
         uiKit.seedMeasureAdvance(MenuHub.TITLE_TEXT, 96f);
         uiKit.seedMeasureAdvance(MenuHub.LABEL_PUZZLE, 48f);
         uiKit.seedMeasureAdvance(MenuHub.LABEL_PVP, 32f);
@@ -615,11 +618,15 @@ class PrismatrixGameTest {
     }
 
     private static void tapMenuButton(FakeInput input, PrismatrixGame game, String leafId) {
+        game.renderOverlay();
         UiBounds bounds = game.menuButtonBounds(leafId);
-        input.setPointer((int) bounds.centerX(), (int) bounds.centerY());
-        input.setJustTouched(true);
+        int cx = (int) bounds.centerX();
+        int cy = (int) bounds.centerY();
+        input.tap(cx, cy);
         game.update(0.016f);
-        input.setJustTouched(false);
+        input.beginFrame();
+        input.release();
+        game.update(0.016f);
     }
 
     private static void pressEscape(FakeInput input, PrismatrixGame game) {
