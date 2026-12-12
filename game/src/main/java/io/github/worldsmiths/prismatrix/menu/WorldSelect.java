@@ -3,8 +3,8 @@ package io.github.worldsmiths.prismatrix.menu;
 import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.Panel;
 import io.github.worldsmiths.core.ui.Theme;
-import io.github.worldsmiths.core.ui.TraySlot;
 import io.github.worldsmiths.core.ui.UiKit;
+import io.github.worldsmiths.core.ui.VBox;
 
 /** Pure builder for World Select (World 1 + Back). */
 public final class WorldSelect {
@@ -29,9 +29,11 @@ public final class WorldSelect {
         kit.setTheme(Theme.defaults());
         Panel titlePanel = kit.panel(ID_TITLE_PANEL);
         titlePanel.label(ID_TITLE, TITLE_TEXT);
+        VBox menu = kit.vbox(ID_TRAY);
         Button world1 = kit.button(ID_WORLD_1, LABEL_WORLD_1);
-        TraySlot tray = kit.traySlot(ID_TRAY).length(1);
-        Button back = tray.slot(0, ID_BACK, LABEL_BACK);
+        Button back = kit.button(ID_BACK, LABEL_BACK);
+        menu.add(world1);
+        menu.add(back);
         kit.focusScope().add(world1);
         kit.focusScope().add(back);
         return new WorldLeaves(world1, back);

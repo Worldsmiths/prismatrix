@@ -4,7 +4,7 @@ import io.github.worldsmiths.core.Draw2D;
 import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
-import io.github.worldsmiths.core.thin3d.Thin3D;
+import io.github.worldsmiths.core.d3.D3;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
@@ -13,7 +13,7 @@ import io.github.worldsmiths.prismatrix.optics.TraceCore;
 import io.github.worldsmiths.prismatrix.optics.TraceResult;
 
 /**
- * Pitched presentation facade: {@link BoardView} (Thin3D) + {@link ChromeOverlay} (Draw2D/Font).
+ * Pitched presentation facade: {@link BoardView} (D3) + {@link ChromeOverlay} (Draw2D/Font).
  * Direct placement on the live merged board, sticky Test Fire, and Enter/V Verify.
  */
 public final class Presentation {
@@ -27,15 +27,15 @@ public final class Presentation {
     private Port activeTestFirePort;
     private boolean verifyKeyWasDown;
 
-    public Presentation(PuzzleMode puzzle, Thin3D thin3d) {
+    public Presentation(PuzzleMode puzzle, D3 d3) {
         if (puzzle == null) {
             throw new IllegalArgumentException("puzzle must not be null");
         }
-        if (thin3d == null) {
-            throw new IllegalArgumentException("thin3d must not be null");
+        if (d3 == null) {
+            throw new IllegalArgumentException("d3 must not be null");
         }
         this.puzzle = puzzle;
-        this.boardView = new BoardView(thin3d, puzzle.gridSize());
+        this.boardView = new BoardView(d3, puzzle.gridSize());
         OrbColorPalette.Id paletteId = puzzle.level().orbColors();
         if (paletteId != null) {
             boardView.setColorPalette(OrbColorPalette.of(paletteId));

@@ -1,6 +1,6 @@
 package io.github.worldsmiths.prismatrix.puzzle;
 
-import io.github.worldsmiths.core.thin3d.Ray;
+import io.github.worldsmiths.core.d3.Ray;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.Port;
 

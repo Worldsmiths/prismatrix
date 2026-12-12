@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
-import io.github.worldsmiths.core.thin3d.FakeThin3D;
+import io.github.worldsmiths.core.d3.FakeD3;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
@@ -36,7 +36,7 @@ class PvpPresentationTest {
     @Test
     void ownerIncomingFireShowsBeamTrsFromPath() {
         FakeEngineServices services = new FakeEngineServices();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
         Port entry = Port.of(Port.Side.T, 0, 8);
         BoardState humanSecret = classicBoard();
         TraceResult expected = TraceCore.trace(humanSecret, entry);
@@ -56,20 +56,20 @@ class PvpPresentationTest {
                 };
         PvpPresentation presentation =
                 new PvpPresentation(
-                        kernel, SeatId.A, SeatId.B, scripted, thin3d, new Random(1));
+                        kernel, SeatId.A, SeatId.B, scripted, d3, new Random(1));
 
         presentation.update(services.input(), 800, 600);
         presentation.render(services.draw2d(), null, 800, 600);
         assertTrue(
-                containsKind(thin3d.commands(), FakeThin3D.Command.Kind.CREATE_BOX_EMISSIVE),
+                containsKind(d3.commands(), FakeD3.Command.Kind.CREATE_BOX_EMISSIVE),
                 "beam model should be createBoxEmissive");
-        thin3d.clear();
+        d3.clear();
 
         presentation.render(services.draw2d(), null, 800, 600);
 
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE);
-        List<FakeThin3D.Command> commands = thin3d.commands();
-        assertTrue(containsKind(commands, FakeThin3D.Command.Kind.INSTANCE_TRS));
+        List<FakeD3.Command> commands = d3.commands();
+        assertTrue(containsKind(commands, FakeD3.Command.Kind.INSTANCE_TRS));
         Cell first = expected.visitedCells().get(0);
         // Leave-based tint: first drawable is full rim→cell center.
         float rimZ = BoardPlane.portEdgeZ(entry, 8);
@@ -83,7 +83,7 @@ class PvpPresentationTest {
     @Test
     void firerTurnDoesNotPushOpponentPathBeam() {
         FakeEngineServices services = new FakeEngineServices();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
         Port entry = Port.of(Port.Side.T, 0, 8);
 
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
@@ -100,11 +100,11 @@ class PvpPresentationTest {
                     }
                 };
         PvpPresentation presentation =
-                new PvpPresentation(kernel, SeatId.A, SeatId.B, idle, thin3d, new Random(1));
+                new PvpPresentation(kernel, SeatId.A, SeatId.B, idle, d3, new Random(1));
 
         presentation.update(services.input(), 800, 600);
         presentation.render(services.draw2d(), null, 800, 600);
-        thin3d.clear();
+        d3.clear();
 
         // Human Fire via public API — render without update so AI does not add an owner beam.
         assertTrue(presentation.fireAsHuman(entry).accepted());
@@ -119,7 +119,7 @@ class PvpPresentationTest {
         float entryMidZ = (0f + BoardPlane.cellCenterZ(first.y())) * 0.5f;
         // Opponent path must not appear as rim→cell beam TRS on firer turn.
         assertNull(
-                findTrsNear(thin3d.commands(), BoardPlane.cellCenterX(first.x()), entryMidZ),
+                findTrsNear(d3.commands(), BoardPlane.cellCenterX(first.x()), entryMidZ),
                 "firer must not push opponent visitedCells into BoardView");
     }
 
@@ -144,7 +144,7 @@ class PvpPresentationTest {
                 };
         PvpPresentation presentation =
                 new PvpPresentation(
-                        kernel, SeatId.A, SeatId.B, counting, services.thin3d(), new Random(1));
+                        kernel, SeatId.A, SeatId.B, counting, services.d3(), new Random(1));
         presentation.update(services.input(), 800, 600);
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN);
 
@@ -158,7 +158,7 @@ class PvpPresentationTest {
     @Test
     void fireResultLightsEntryAndExitPortsWithoutOpponentPath() {
         FakeEngineServices services = new FakeEngineServices();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         AiPolicy idle =
@@ -174,10 +174,10 @@ class PvpPresentationTest {
                     }
                 };
         PvpPresentation presentation =
-                new PvpPresentation(kernel, SeatId.A, SeatId.B, idle, thin3d, new Random(1));
+                new PvpPresentation(kernel, SeatId.A, SeatId.B, idle, d3, new Random(1));
         presentation.update(services.input(), 800, 600);
         assertTrue(presentation.fireAsHuman(entry).accepted());
-        thin3d.clear();
+        d3.clear();
         presentation.render(services.draw2d(), null, 800, 600);
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT);
         FireObservation hud = presentation.lastFirerHud();
@@ -188,7 +188,7 @@ class PvpPresentationTest {
             Cell mid = opponentPath.visitedCells().get(opponentPath.visitedCells().size() / 2);
             assertNull(
                     findTrsNear(
-                            thin3d.commands(),
+                            d3.commands(),
                             BoardPlane.cellCenterX(mid.x()),
                             BoardPlane.cellCenterZ(mid.y())),
                     "Fire result must not draw opponent path cells");
@@ -214,7 +214,7 @@ class PvpPresentationTest {
                 };
         PvpPresentation presentation =
                 new PvpPresentation(
-                        kernel, SeatId.A, SeatId.B, scripted, services.thin3d(), new Random(1));
+                        kernel, SeatId.A, SeatId.B, scripted, services.d3(), new Random(1));
 
         presentation.update(services.input(), 800, 600);
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE);
@@ -233,7 +233,7 @@ class PvpPresentationTest {
     @Test
     void humanFireShowsResultBeforeOpponentTurn() {
         FakeEngineServices services = new FakeEngineServices();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         final int[] decideCount = {0};
@@ -251,7 +251,7 @@ class PvpPresentationTest {
                     }
                 };
         PvpPresentation presentation =
-                new PvpPresentation(kernel, SeatId.A, SeatId.B, counting, thin3d, new Random(1));
+                new PvpPresentation(kernel, SeatId.A, SeatId.B, counting, d3, new Random(1));
 
         presentation.update(services.input(), 800, 600);
         assertTrue(presentation.fireAsHuman(entry).accepted());
@@ -295,7 +295,7 @@ class PvpPresentationTest {
                         SeatId.A,
                         SeatId.B,
                         neverDecide,
-                        services.thin3d(),
+                        services.d3(),
                         new Random(1));
 
         // Before AI runs this frame, active seat is AI → locked.
@@ -356,8 +356,8 @@ class PvpPresentationTest {
     }
 
     private static boolean containsKind(
-            List<FakeThin3D.Command> commands, FakeThin3D.Command.Kind kind) {
-        for (FakeThin3D.Command command : commands) {
+            List<FakeD3.Command> commands, FakeD3.Command.Kind kind) {
+        for (FakeD3.Command command : commands) {
             if (command.kind == kind) {
                 return true;
             }
@@ -365,10 +365,10 @@ class PvpPresentationTest {
         return false;
     }
 
-    private static FakeThin3D.Command findTrsNear(
-            List<FakeThin3D.Command> commands, float x, float z) {
-        for (FakeThin3D.Command command : commands) {
-            if (command.kind == FakeThin3D.Command.Kind.INSTANCE_TRS
+    private static FakeD3.Command findTrsNear(
+            List<FakeD3.Command> commands, float x, float z) {
+        for (FakeD3.Command command : commands) {
+            if (command.kind == FakeD3.Command.Kind.INSTANCE_TRS
                     && Math.abs(command.x - x) < 1e-3f
                     && Math.abs(command.z - z) < 1e-3f) {
                 return command;

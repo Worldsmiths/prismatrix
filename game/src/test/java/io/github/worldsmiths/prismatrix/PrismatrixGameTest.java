@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
 import io.github.worldsmiths.core.Key;
-import io.github.worldsmiths.core.Scene;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.prismatrix.menu.AppSettings;
@@ -32,18 +31,26 @@ class PrismatrixGameTest {
                     + "}";
 
     @Test
-    void createSceneLifecycleSetsPrismatrixTitle() {
+    void createEstablishesSceneAndSetsPrismatrixTitle() {
         FakeEngineServices services = bootServices(false);
         PrismatrixGame game = new PrismatrixGame();
 
-        Scene scene = assertDoesNotThrow(game::createScene);
         assertDoesNotThrow(() -> game.create(services));
         assertDoesNotThrow(() -> game.update(0.016f));
         assertDoesNotThrow(() -> game.render());
         assertDoesNotThrow(game::dispose);
 
         assertEquals("Prismatrix", services.graphics().lastTitle());
-        assertEquals(Scene.class, scene.getClass());
+        assertEquals("prismatrix", services.scenes().current().name);
+    }
+
+    @Test
+    void createBindMeasurePrecedesMenuLayout() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        assertBindMeasureBeforeLayout(services.uiKit().commands());
+        game.dispose();
     }
 
     @Test
@@ -634,5 +641,22 @@ class PrismatrixGameTest {
             }
         }
         return false;
+    }
+
+    private static void assertBindMeasureBeforeLayout(List<FakeUiKit.Command> commands) {
+        int bind = -1;
+        int layout = -1;
+        for (int i = 0; i < commands.size(); i++) {
+            FakeUiKit.Command.Kind kind = commands.get(i).kind;
+            if (kind == FakeUiKit.Command.Kind.BIND_MEASURE && bind < 0) {
+                bind = i;
+            }
+            if (kind == FakeUiKit.Command.Kind.LAYOUT && layout < 0) {
+                layout = i;
+            }
+        }
+        assertTrue(bind >= 0, "create must call bindMeasure when HUD Font exists");
+        assertTrue(layout >= 0, "create must layout UiKit");
+        assertTrue(bind < layout, "bindMeasure must precede layout");
     }
 }

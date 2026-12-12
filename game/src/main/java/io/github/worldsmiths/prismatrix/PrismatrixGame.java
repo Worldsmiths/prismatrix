@@ -116,19 +116,15 @@ public final class PrismatrixGame implements WorldsmithsGame {
     }
 
     @Override
-    public Scene createScene() {
-        return new Scene();
-    }
-
-    @Override
     public void create(EngineServices services) {
         if (services == null) {
             throw new NullPointerException("services");
         }
         this.services = services;
         services.graphics().setTitle("Prismatrix");
+        services.scenes().switchTo(new Scene("prismatrix"));
         font = services.ui().createFont(HUD_FONT);
-        menuUi = new MenuUiController(services.uiKit());
+        menuUi = new MenuUiController(services.uiKit(), font);
         goToMenuPhase(MenuPhase.HUB);
     }
 
@@ -185,9 +181,6 @@ public final class PrismatrixGame implements WorldsmithsGame {
             font.dispose();
             font = null;
         }
-        if (services != null) {
-            services.draw2d().dispose();
-        }
     }
 
     private void handleModeKeys(Input input) {
@@ -235,7 +228,7 @@ public final class PrismatrixGame implements WorldsmithsGame {
         } catch (LevelLoadException e) {
             throw new EngineException("Failed to load " + FIRST_LEVEL_PATH, e);
         }
-        presentation = new Presentation(puzzle, services.thin3d());
+        presentation = new Presentation(puzzle, services.d3());
         playMode = PlayMode.PUZZLE;
     }
 
@@ -251,7 +244,7 @@ public final class PrismatrixGame implements WorldsmithsGame {
                         SeatId.A,
                         SeatId.B,
                         tactician ? new TacticianAiPolicy() : new NoviceAiPolicy(),
-                        services.thin3d(),
+                        services.d3(),
                         new Random());
         playMode = PlayMode.PVP;
     }

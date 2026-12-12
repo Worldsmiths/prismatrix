@@ -9,9 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
 import io.github.worldsmiths.core.Key;
-import io.github.worldsmiths.core.thin3d.FakeThin3D;
-import io.github.worldsmiths.core.thin3d.Ray;
-import io.github.worldsmiths.core.thin3d.Vec3;
+import io.github.worldsmiths.core.d3.FakeD3;
+import io.github.worldsmiths.core.d3.Ray;
+import io.github.worldsmiths.core.d3.Vec3;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
 import io.github.worldsmiths.prismatrix.optics.Port;
@@ -75,7 +75,7 @@ class PresentationTest {
     }
 
     private static Presentation pitched(PuzzleMode puzzle, FakeEngineServices services) {
-        return new Presentation(puzzle, services.thin3d());
+        return new Presentation(puzzle, services.d3());
     }
 
     @Test
@@ -84,11 +84,11 @@ class PresentationTest {
         FakeEngineServices services = new FakeEngineServices();
         Presentation presentation = pitched(puzzle, services);
         FakeInput input = services.input();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
 
         tap(input, presentation, ChromeOverlay.trayForwardCenterX(), ChromeOverlay.trayCenterY());
 
-        thin3d.seedPickRay(downwardOnto(BoardPlane.cellCenterX(0), BoardPlane.cellCenterZ(0)));
+        d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(0), BoardPlane.cellCenterZ(0)));
         tap(input, presentation, 100, 100);
 
         assertEquals(PieceType.FORWARD, puzzle.pieceAt(0, 0));
@@ -102,9 +102,9 @@ class PresentationTest {
         FakeEngineServices services = new FakeEngineServices();
         Presentation presentation = pitched(puzzle, services);
         FakeInput input = services.input();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
 
-        thin3d.seedPickRay(downwardOnto(BoardPlane.cellCenterX(1), BoardPlane.cellCenterZ(1)));
+        d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(1), BoardPlane.cellCenterZ(1)));
         tap(input, presentation, 120, 120);
 
         assertNull(puzzle.pieceAt(1, 1));
@@ -146,25 +146,25 @@ class PresentationTest {
         FakeEngineServices services = new FakeEngineServices();
         Presentation presentation = pitched(puzzle, services);
         FakeInput input = services.input();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
 
         presentation.update(input, 800, 600);
         presentation.render(services.draw2d(), null, 800, 600);
         assertTrue(
-                containsKind(thin3d.commands(), FakeThin3D.Command.Kind.CREATE_BOX_EMISSIVE),
+                containsKind(d3.commands(), FakeD3.Command.Kind.CREATE_BOX_EMISSIVE),
                 "beam model should be createBoxEmissive");
-        thin3d.clear();
+        d3.clear();
 
         float margin = BoardPlane.portStripMargin(6);
-        thin3d.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), -margin * 0.5f));
+        d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), -margin * 0.5f));
         tap(input, presentation, 200, 200);
         presentation.render(services.draw2d(), null, 800, 600);
 
-        List<FakeThin3D.Command> commands = thin3d.commands();
-        assertTrue(containsKind(commands, FakeThin3D.Command.Kind.CREATE_INSTANCE));
-        assertTrue(containsKind(commands, FakeThin3D.Command.Kind.INSTANCE_TRS));
+        List<FakeD3.Command> commands = d3.commands();
+        assertTrue(containsKind(commands, FakeD3.Command.Kind.CREATE_INSTANCE));
+        assertTrue(containsKind(commands, FakeD3.Command.Kind.INSTANCE_TRS));
         float entryMidZ = (0f + BoardPlane.cellCenterZ(0)) * 0.5f;
-        FakeThin3D.Command entrySeg =
+        FakeD3.Command entrySeg =
                 findTrsNear(commands, BoardPlane.cellCenterX(2), entryMidZ);
         assertNotNull(entrySeg, "expected rim→first-cell beam segment");
         assertEquals(0f, entrySeg.eulerY, 1e-4f);
@@ -177,26 +177,26 @@ class PresentationTest {
         FakeEngineServices services = new FakeEngineServices();
         Presentation presentation = pitched(puzzle, services);
         FakeInput input = services.input();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
 
         presentation.update(input, 800, 600);
         presentation.render(services.draw2d(), null, 800, 600);
 
         float margin = BoardPlane.portStripMargin(6);
-        thin3d.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), -margin * 0.5f));
+        d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), -margin * 0.5f));
         tap(input, presentation, 200, 200);
 
-        thin3d.clear();
+        d3.clear();
         tap(input, presentation, ChromeOverlay.trayForwardCenterX(), ChromeOverlay.trayCenterY());
-        thin3d.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), BoardPlane.cellCenterZ(0)));
+        d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), BoardPlane.cellCenterZ(0)));
         tap(input, presentation, 100, 100);
         presentation.render(services.draw2d(), null, 800, 600);
 
         assertEquals(PieceType.FORWARD, puzzle.pieceAt(2, 0));
-        assertTrue(containsKind(thin3d.commands(), FakeThin3D.Command.Kind.INSTANCE_TRS));
+        assertTrue(containsKind(d3.commands(), FakeD3.Command.Kind.INSTANCE_TRS));
         assertNotNull(
                 findTrsNear(
-                        thin3d.commands(),
+                        d3.commands(),
                         BoardPlane.cellCenterX(2),
                         (0f + BoardPlane.cellCenterZ(0)) * 0.5f));
     }
@@ -209,21 +209,21 @@ class PresentationTest {
         FakeEngineServices services = new FakeEngineServices();
         Presentation presentation = pitched(puzzle, services);
         FakeInput input = services.input();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
 
         presentation.update(input, 800, 600);
         presentation.render(services.draw2d(), null, 800, 600);
-        thin3d.clear();
+        d3.clear();
 
         float margin = BoardPlane.portStripMargin(6);
-        thin3d.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), -margin * 0.5f));
+        d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), -margin * 0.5f));
         tap(input, presentation, 200, 200);
         presentation.render(services.draw2d(), null, 800, 600);
 
         // Fixed / at (2,0) deflects T2 toward L0 — exit rim on left, not bottom B2.
         float leftExitMidX = (0f + BoardPlane.cellCenterX(0)) * 0.5f;
         assertNotNull(
-                findTrsNear(thin3d.commands(), leftExitMidX, BoardPlane.cellCenterZ(0)),
+                findTrsNear(d3.commands(), leftExitMidX, BoardPlane.cellCenterZ(0)),
                 "merged Test Fire should deflect off fixed FORWARD");
     }
 
@@ -233,9 +233,9 @@ class PresentationTest {
         FakeEngineServices services = new FakeEngineServices();
         Presentation presentation = pitched(puzzle, services);
         FakeInput input = services.input();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
 
-        thin3d.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), BoardPlane.cellCenterZ(0)));
+        d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), BoardPlane.cellCenterZ(0)));
         tap(input, presentation, 100, 100);
 
         assertEquals(PieceType.FORWARD, puzzle.pieceAt(2, 0));
@@ -248,12 +248,12 @@ class PresentationTest {
         FakeEngineServices services = new FakeEngineServices();
         Presentation presentation = pitched(puzzle, services);
         FakeInput input = services.input();
-        FakeThin3D thin3d = services.thin3d();
+        FakeD3 d3 = services.d3();
 
         ChromeOverlay.Layout layout = ChromeOverlay.Layout.forPuzzle(800, 600, puzzle);
         tap(input, presentation, layout.trayOrbCenterX(0), layout.trayCenterY());
 
-        thin3d.seedPickRay(downwardOnto(BoardPlane.cellCenterX(0), BoardPlane.cellCenterZ(0)));
+        d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(0), BoardPlane.cellCenterZ(0)));
         tap(input, presentation, 100, 100);
 
         assertEquals(PieceType.ORB_1, puzzle.pieceAt(0, 0));
@@ -315,8 +315,8 @@ class PresentationTest {
     }
 
     private static boolean containsKind(
-            List<FakeThin3D.Command> commands, FakeThin3D.Command.Kind kind) {
-        for (FakeThin3D.Command command : commands) {
+            List<FakeD3.Command> commands, FakeD3.Command.Kind kind) {
+        for (FakeD3.Command command : commands) {
             if (command.kind == kind) {
                 return true;
             }
@@ -324,10 +324,10 @@ class PresentationTest {
         return false;
     }
 
-    private static FakeThin3D.Command findTrsNear(
-            List<FakeThin3D.Command> commands, float x, float z) {
-        for (FakeThin3D.Command command : commands) {
-            if (command.kind == FakeThin3D.Command.Kind.INSTANCE_TRS
+    private static FakeD3.Command findTrsNear(
+            List<FakeD3.Command> commands, float x, float z) {
+        for (FakeD3.Command command : commands) {
+            if (command.kind == FakeD3.Command.Kind.INSTANCE_TRS
                     && Math.abs(command.x - x) < 1e-3f
                     && Math.abs(command.z - z) < 1e-3f) {
                 return command;

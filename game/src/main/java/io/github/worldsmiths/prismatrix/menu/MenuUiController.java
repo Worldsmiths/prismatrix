@@ -18,15 +18,20 @@ import java.util.Map;
 public final class MenuUiController {
 
     private final UiKit kit;
+    private final Font measureFont;
     private final Map<String, Button> buttonsById = new HashMap<String, Button>();
     private int viewportWidth = 800;
     private int viewportHeight = 600;
 
-    public MenuUiController(UiKit kit) {
+    public MenuUiController(UiKit kit, Font measureFont) {
         if (kit == null) {
             throw new NullPointerException("kit");
         }
+        if (measureFont == null) {
+            throw new NullPointerException("measureFont");
+        }
         this.kit = kit;
+        this.measureFont = measureFont;
     }
 
     public void setViewport(int width, int height) {
@@ -36,7 +41,7 @@ public final class MenuUiController {
 
     /**
      * Clears kit and rebuilds leaves for {@code phase}. {@code matchPalette} and {@code
-     * matchDraftTactician} feed Match settings swatch and exclusive tier leaves when phase is
+     * matchDraftTactician} feed Match settings exclusive tier leaves when phase is
      * {@link MenuPhase#MATCH_SETTINGS}.
      */
     public void rebuild(
@@ -47,6 +52,7 @@ public final class MenuUiController {
         buttonsById.clear();
         kit.clear();
         kit.setViewport(viewportWidth, viewportHeight, Insets.ZERO, 1f);
+        kit.bindMeasure(measureFont);
         switch (phase) {
             case HUB:
                 rememberHub(MenuHub.build(kit));

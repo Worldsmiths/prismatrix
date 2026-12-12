@@ -3,10 +3,10 @@ package io.github.worldsmiths.prismatrix.menu;
 import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.Panel;
 import io.github.worldsmiths.core.ui.Theme;
-import io.github.worldsmiths.core.ui.TraySlot;
 import io.github.worldsmiths.core.ui.UiKit;
+import io.github.worldsmiths.core.ui.VBox;
 
-/** Pure builder for the hub tray (Puzzle / PvP / Settings). */
+/** Pure builder for the hub menu (Puzzle / PvP / Settings). */
 public final class MenuHub {
 
     public static final String ID_TRAY = "hub-tray";
@@ -23,7 +23,7 @@ public final class MenuHub {
 
     private MenuHub() {}
 
-    /** Builds hub leaves into {@code kit} and returns tray buttons for bounds/focus. */
+    /** Builds hub leaves into {@code kit} and returns buttons for bounds/focus. */
     public static HubLeaves build(UiKit kit) {
         if (kit == null) {
             throw new NullPointerException("kit");
@@ -31,17 +31,20 @@ public final class MenuHub {
         kit.setTheme(Theme.defaults());
         Panel titlePanel = kit.panel(ID_TITLE_PANEL);
         titlePanel.label(ID_TITLE, TITLE_TEXT);
-        TraySlot tray = kit.traySlot(ID_TRAY).length(3);
-        Button puzzle = tray.slot(0, ID_PUZZLE, LABEL_PUZZLE);
-        Button pvp = tray.slot(1, ID_PVP, LABEL_PVP);
-        Button settings = tray.slot(2, ID_SETTINGS, LABEL_SETTINGS);
+        VBox menu = kit.vbox(ID_TRAY);
+        Button puzzle = kit.button(ID_PUZZLE, LABEL_PUZZLE);
+        Button pvp = kit.button(ID_PVP, LABEL_PVP);
+        Button settings = kit.button(ID_SETTINGS, LABEL_SETTINGS);
+        menu.add(puzzle);
+        menu.add(pvp);
+        menu.add(settings);
         kit.focusScope().add(puzzle);
         kit.focusScope().add(pvp);
         kit.focusScope().add(settings);
         return new HubLeaves(puzzle, pvp, settings);
     }
 
-    /** Hub tray buttons after {@link #build(UiKit)}. */
+    /** Hub buttons after {@link #build(UiKit)}. */
     public static final class HubLeaves {
         public final Button puzzle;
         public final Button pvp;

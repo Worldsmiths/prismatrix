@@ -1,14 +1,14 @@
 package io.github.worldsmiths.prismatrix.puzzle;
 
-import io.github.worldsmiths.core.thin3d.Camera;
-import io.github.worldsmiths.core.thin3d.Environment;
-import io.github.worldsmiths.core.thin3d.Model;
-import io.github.worldsmiths.core.thin3d.ModelBatch;
-import io.github.worldsmiths.core.thin3d.ModelBuilder;
-import io.github.worldsmiths.core.thin3d.ModelInstance;
-import io.github.worldsmiths.core.thin3d.OrthographicCamera;
-import io.github.worldsmiths.core.thin3d.Ray;
-import io.github.worldsmiths.core.thin3d.Thin3D;
+import io.github.worldsmiths.core.d3.Camera;
+import io.github.worldsmiths.core.d3.Environment;
+import io.github.worldsmiths.core.d3.Model;
+import io.github.worldsmiths.core.d3.ModelBatch;
+import io.github.worldsmiths.core.d3.ModelBuilder;
+import io.github.worldsmiths.core.d3.ModelInstance;
+import io.github.worldsmiths.core.d3.OrthographicCamera;
+import io.github.worldsmiths.core.d3.Ray;
+import io.github.worldsmiths.core.d3.D3;
 import io.github.worldsmiths.prismatrix.optics.BeamPathTint;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.Cell;
@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Thin3D pitched board: 38° X / 0° Y orthographic camera, pick-ray → {@link BoardPlane} (cell or
+ * D3 pitched board: 38° X / 0° Y orthographic camera, pick-ray → {@link BoardPlane} (cell or
  * near-edge port), diagonal mirror blades, cell grid, persistent goal pads (entry white / exit
  * colored), recessed fixed décor with lock mark, and emissive beams that tint as the ray picks up
  * orb colors along the path.
@@ -59,7 +59,7 @@ public final class BoardView {
     private static final float FORWARD_YAW = 45f;
     private static final float BACK_YAW = -45f;
 
-    private final Thin3D thin3d;
+    private final D3 d3;
     private final int gridSize;
     private OrbColorPalette colorPalette = OrbColorPalette.defaultPalette();
 
@@ -96,14 +96,14 @@ public final class BoardView {
     private Port fireResultExit;
     private int fireResultColor;
 
-    public BoardView(Thin3D thin3d, int gridSize) {
-        if (thin3d == null) {
-            throw new IllegalArgumentException("thin3d must not be null");
+    public BoardView(D3 d3, int gridSize) {
+        if (d3 == null) {
+            throw new IllegalArgumentException("d3 must not be null");
         }
         if (gridSize < 1) {
             throw new IllegalArgumentException("gridSize must be >= 1");
         }
-        this.thin3d = thin3d;
+        this.d3 = d3;
         this.gridSize = gridSize;
     }
 
@@ -134,7 +134,7 @@ public final class BoardView {
         float aspect = (float) w / (float) h;
         float worldH = BoardPlane.boardExtent(gridSize) + 4f;
         float worldW = worldH * aspect;
-        camera = thin3d.createOrthographicCamera(worldW, worldH);
+        camera = d3.createOrthographicCamera(worldW, worldH);
         poseCamera();
         if (batch == null) {
             createSharedResources();
@@ -143,7 +143,7 @@ public final class BoardView {
 
     /**
      * One pick-ray resolve against the pitched board plane: near-edge {@link Port} first, else
-     * optics {@link Cell}. FakeThin3D tests should {@code seedPickRay} a downward ray onto the
+     * optics {@link Cell}. FakeD3 tests should {@code seedPickRay} a downward ray onto the
      * intended world hit (cell center or just outside a border within {@link
      * BoardPlane#portStripMargin}); screen coords are ignored by the fake seed.
      */
@@ -295,7 +295,7 @@ public final class BoardView {
             disposeModel(portColorModels[i]);
             portColorModels[i] = null;
         }
-        createOrbAndBeamModels(thin3d.createModelBuilder());
+        createOrbAndBeamModels(d3.createModelBuilder());
     }
 
     private void createOrbAndBeamModels(ModelBuilder builder) {
@@ -325,7 +325,7 @@ public final class BoardView {
     }
 
     private void createSharedResources() {
-        ModelBuilder builder = thin3d.createModelBuilder();
+        ModelBuilder builder = d3.createModelBuilder();
         float extent = BoardPlane.boardExtent(gridSize);
         boardModel = builder.createBox(extent, 0.05f, extent, 0.22f, 0.24f, 0.28f, 1f);
         draftModel =
@@ -354,15 +354,15 @@ public final class BoardView {
                 builder.createBox(GRID_THICK, GRID_H, extent, 0.55f, 0.58f, 0.62f, 1f);
         portIdleModel =
                 builder.createBox(PORT_PAD_W, PORT_PAD_H, PORT_PAD_D, 0.28f, 0.28f, 0.32f, 1f);
-        boardInstance = thin3d.createInstance(boardModel);
+        boardInstance = d3.createInstance(boardModel);
         float cx = BoardPlane.boardCenterX(gridSize);
         float cz = BoardPlane.boardCenterZ(gridSize);
         boardInstance.setTranslation(cx, -0.025f, cz);
         buildGrid();
-        environment = thin3d.createEnvironment();
+        environment = d3.createEnvironment();
         environment.setAmbientLight(0.5f, 0.5f, 0.52f, 1f);
         environment.addDirectionalLight(0.9f, 0.9f, 0.85f, -0.35f, -1f, -0.25f);
-        batch = thin3d.createModelBatch();
+        batch = d3.createModelBatch();
     }
 
     private void buildGrid() {
@@ -372,11 +372,11 @@ public final class BoardView {
         float gridY = GRID_H * 0.5f + 0.01f;
         for (int i = 0; i <= gridSize; i++) {
             float z = i * BoardPlane.CELL;
-            ModelInstance alongX = thin3d.createInstance(gridLineXModel);
+            ModelInstance alongX = d3.createInstance(gridLineXModel);
             alongX.setTranslation(cx, gridY, z);
             gridInstances.add(alongX);
             float x = i * BoardPlane.CELL;
-            ModelInstance alongZ = thin3d.createInstance(gridLineZModel);
+            ModelInstance alongZ = d3.createInstance(gridLineZModel);
             alongZ.setTranslation(x, gridY, cz);
             gridInstances.add(alongZ);
         }
@@ -453,7 +453,7 @@ public final class BoardView {
                         || (fireResultExit != null && fireResultExit.equals(port));
         float scaleY = selected ? 1.8f : 1f;
         float scaleXZ = selected ? 1.1f : 1f;
-        ModelInstance inst = thin3d.createInstance(model);
+        ModelInstance inst = d3.createInstance(model);
         inst.setTranslationRotationScaling(
                 x, portY * scaleY, z, 0f, yawDeg, 0f, scaleXZ, scaleY, scaleXZ);
         portInstances.add(inst);
@@ -549,7 +549,7 @@ public final class BoardView {
 
     private ModelInstance placeMirror(
             Model model, int opticsX, int opticsY, float y, float eulerY) {
-        ModelInstance inst = thin3d.createInstance(model);
+        ModelInstance inst = d3.createInstance(model);
         inst.setTranslationRotationScaling(
                 BoardPlane.cellCenterX(opticsX),
                 y,
@@ -565,7 +565,7 @@ public final class BoardView {
 
     private ModelInstance placeOrb(PieceType type, int opticsX, int opticsY) {
         Model model = orbModelFor(type);
-        ModelInstance inst = thin3d.createInstance(model);
+        ModelInstance inst = d3.createInstance(model);
         inst.setTranslationRotationScaling(
                 BoardPlane.cellCenterX(opticsX),
                 ORB_H * 0.5f + 0.04f,
@@ -580,7 +580,7 @@ public final class BoardView {
     }
 
     private ModelInstance placeFixedOrb(int opticsX, int opticsY) {
-        ModelInstance inst = thin3d.createInstance(fixedOrbModel);
+        ModelInstance inst = d3.createInstance(fixedOrbModel);
         inst.setTranslationRotationScaling(
                 BoardPlane.cellCenterX(opticsX),
                 FIXED_ORB_H * 0.5f + 0.03f,
@@ -595,7 +595,7 @@ public final class BoardView {
     }
 
     private ModelInstance placeLock(int opticsX, int opticsY, float y) {
-        ModelInstance inst = thin3d.createInstance(lockModel);
+        ModelInstance inst = d3.createInstance(lockModel);
         inst.setTranslationRotationScaling(
                 BoardPlane.cellCenterX(opticsX),
                 y,
@@ -652,7 +652,7 @@ public final class BoardView {
         }
         if (points.size() == 1) {
             float[] p = points.get(0);
-            ModelInstance inst = thin3d.createInstance(beamModels[0]);
+            ModelInstance inst = d3.createInstance(beamModels[0]);
             inst.setTranslationRotationScaling(p[0], BEAM_Y, p[1], 0f, 0f, 0f, 1f, 1f, 0.4f);
             beamInstances.add(inst);
             return;
@@ -677,7 +677,7 @@ public final class BoardView {
         }
         float yawDeg = (float) Math.toDegrees(Math.atan2(dx, dz));
         Model model = beamModels[colorMask & 7];
-        ModelInstance inst = thin3d.createInstance(model);
+        ModelInstance inst = d3.createInstance(model);
         inst.setTranslationRotationScaling(
                 (ax + bx) * 0.5f,
                 BEAM_Y,

@@ -4,7 +4,7 @@ import io.github.worldsmiths.core.Draw2D;
 import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
-import io.github.worldsmiths.core.thin3d.Thin3D;
+import io.github.worldsmiths.core.d3.D3;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
@@ -68,7 +68,7 @@ public final class PvpPresentation {
             SeatId humanSeat,
             SeatId aiSeat,
             AiPolicy ai,
-            Thin3D thin3d,
+            D3 d3,
             Random random) {
         if (kernel == null) {
             throw new IllegalArgumentException("kernel must not be null");
@@ -79,8 +79,8 @@ public final class PvpPresentation {
         if (ai == null) {
             throw new IllegalArgumentException("ai must not be null");
         }
-        if (thin3d == null) {
-            throw new IllegalArgumentException("thin3d must not be null");
+        if (d3 == null) {
+            throw new IllegalArgumentException("d3 must not be null");
         }
         if (random == null) {
             throw new IllegalArgumentException("random must not be null");
@@ -94,7 +94,7 @@ public final class PvpPresentation {
         this.secretBoard = PlacementBoard.classic(n);
         this.deductionBoard = PlacementBoard.classic(n);
         this.colorPalette = kernel.rules().orbColorPalette();
-        this.boardView = new BoardView(thin3d, n);
+        this.boardView = new BoardView(d3, n);
         this.boardView.setColorPalette(colorPalette);
         syncPhaseFromKernel();
     }

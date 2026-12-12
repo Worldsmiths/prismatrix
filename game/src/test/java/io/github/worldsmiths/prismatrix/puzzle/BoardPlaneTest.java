@@ -3,8 +3,8 @@ package io.github.worldsmiths.prismatrix.puzzle;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import io.github.worldsmiths.core.thin3d.Ray;
-import io.github.worldsmiths.core.thin3d.Vec3;
+import io.github.worldsmiths.core.d3.Ray;
+import io.github.worldsmiths.core.d3.Vec3;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.Port;
 import org.junit.jupiter.api.Test;
