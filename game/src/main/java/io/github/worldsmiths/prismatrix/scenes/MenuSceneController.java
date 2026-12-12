@@ -23,6 +23,14 @@ abstract class MenuSceneController implements SceneController {
         // Menus draw from renderOverlay only.
     }
 
+    @Override
+    public final void renderOverlay(SceneRuntime runtime) {
+        MenuUiController ui = menuUi(runtime);
+        int[] size = runtime.overlaySize();
+        ui.setViewport(size[0], size[1]);
+        ui.draw(runtime.services().draw2d(), runtime.font());
+    }
+
     protected void pollMenuInput(SceneRuntime runtime, MenuUiController ui) {
         UiKit kit = runtime.services().uiKit();
         UiActions.poll(runtime.services().actions(), kit.focusScope());

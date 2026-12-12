@@ -34,7 +34,7 @@ public final class WorldSelectSceneController extends MenuSceneController {
 
     @Override
     protected void rebuildMenu(SceneRuntime runtime, MenuUiController ui) {
-        int[] size = runtime.screenSize();
+        int[] size = runtime.overlaySize();
         ui.setViewport(size[0], size[1]);
         ui.rebuild(
                 MenuPhase.WORLD_SELECT,
@@ -46,10 +46,14 @@ public final class WorldSelectSceneController extends MenuSceneController {
 
     @Override
     protected void dispatchMenuId(SceneRuntime runtime, String id) {
-        if (WorldSelect.ID_WORLD_1.equals(id)) {
-            runtime.hopTo(PuzzleSceneController.instance());
-        } else if (WorldSelect.ID_BACK.equals(id)) {
+        if (WorldSelect.ID_BACK.equals(id)) {
             runtime.hopTo(HubSceneController.instance());
+            return;
+        }
+        String path = WorldSelect.levelPathForMenuId(id);
+        if (path != null) {
+            runtime.game().setSelectedLevelPath(path);
+            runtime.hopTo(PuzzleSceneController.instance());
         }
     }
 }

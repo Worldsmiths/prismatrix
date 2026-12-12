@@ -6,9 +6,8 @@ import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.core.Scene;
 import io.github.worldsmiths.core.WorldsmithsGame;
-import io.github.worldsmiths.core.ui.Insets;
+import io.github.worldsmiths.core.viewport.Viewport;
 import io.github.worldsmiths.core.ui.UiBounds;
-import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.prismatrix.menu.AppSettings;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.MenuUiController;
@@ -48,6 +47,7 @@ public final class PrismatrixGame implements WorldsmithsGame {
     private OrbColorPalette.Id menuOrbColors = OrbColorPalette.Id.RED_YELLOW_BLUE;
     private boolean matchDraftTactician;
     private boolean lastPvpTactician;
+    private String selectedLevelPath = FIRST_LEVEL_PATH;
 
     private boolean oneKeyWasDown;
     private boolean twoKeyWasDown;
@@ -115,6 +115,24 @@ public final class PrismatrixGame implements WorldsmithsGame {
         return menuUi;
     }
 
+    public String selectedLevelPath() {
+        return selectedLevelPath;
+    }
+
+    public void setSelectedLevelPath(String path) {
+        if (path == null || path.isEmpty()) {
+            throw new IllegalArgumentException("path");
+        }
+        selectedLevelPath = path;
+    }
+
+    UiBounds puzzleChromeButtonBounds(String leafId) {
+        if (active != PuzzleSceneController.instance()) {
+            throw new IllegalStateException("not in puzzle scene");
+        }
+        return PuzzleSceneController.instance().chromeButtonBounds(leafId);
+    }
+
     UiBounds menuButtonBounds(String leafId) {
         return menuUi.buttonBounds(leafId);
     }
@@ -167,16 +185,39 @@ public final class PrismatrixGame implements WorldsmithsGame {
         active.onEnter(runtime);
     }
 
+    /** FIT logical world pass size (board / D3 ortho). */
     public int[] screenSize() {
+        Viewport viewport = services.viewport();
+        int w = viewport.logicalWidth();
+        int h = viewport.logicalHeight();
+        if (w <= 0) {
+            w = PlayMetrics.LOGICAL_WIDTH;
+        }
+        if (h <= 0) {
+            h = PlayMetrics.LOGICAL_HEIGHT;
+        }
+        return new int[] {w, h};
+    }
+
+    /** Graphics / window size for sharp UiKit overlay. */
+    public int[] overlaySize() {
         int w = services.graphics().getWidth();
         int h = services.graphics().getHeight();
         if (w <= 0) {
-            w = 800;
+            w = PlayMetrics.LOGICAL_WIDTH;
         }
         if (h <= 0) {
-            h = 600;
+            h = PlayMetrics.LOGICAL_HEIGHT;
         }
         return new int[] {w, h};
+    }
+
+    void syncViewportFromGraphics() {
+        int w = services.graphics().getWidth();
+        int h = services.graphics().getHeight();
+        if (w > 0 && h > 0) {
+            services.viewport().onWindowResize(w, h);
+        }
     }
 
     @Override
@@ -186,6 +227,8 @@ public final class PrismatrixGame implements WorldsmithsGame {
         }
         this.services = services;
         services.graphics().setTitle("Prismatrix");
+        PlayMetrics.configurePhoneViewport(services.viewport());
+        syncViewportFromGraphics();
         services.localization().load(STRINGS_PATH);
         String locale = services.save().getString(AppSettings.KEY_LOCALE, "en");
         services.localization().setLocale(locale);
@@ -211,6 +254,14 @@ public final class PrismatrixGame implements WorldsmithsGame {
     }
 
     @Override
+    public void resize(int width, int height) {
+        if (services == null || width <= 0 || height <= 0) {
+            return;
+        }
+        services.viewport().onWindowResize(width, height);
+    }
+
+    @Override
     public void render() {
         if (services == null || active == null) {
             return;
@@ -220,17 +271,10 @@ public final class PrismatrixGame implements WorldsmithsGame {
 
     @Override
     public void renderOverlay() {
-        if (services == null || active == null || !active.pollsMenuUi()) {
+        if (services == null || active == null || runtime == null) {
             return;
         }
-        if (menuUi == null || font == null) {
-            return;
-        }
-        int[] size = screenSize();
-        UiKit kit = services.uiKit();
-        kit.setViewport(size[0], size[1], Insets.ZERO, 1f);
-        kit.layout();
-        kit.draw(services.draw2d(), font);
+        active.renderOverlay(runtime);
     }
 
     @Override

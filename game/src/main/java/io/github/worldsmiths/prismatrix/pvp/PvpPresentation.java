@@ -5,6 +5,8 @@ import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.core.d3.D3;
+import io.github.worldsmiths.core.ui.UiHit;
+import io.github.worldsmiths.core.viewport.Viewport;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
@@ -62,6 +64,8 @@ public final class PvpPresentation {
     private boolean readyKeyWasDown;
     private boolean guessKeyWasDown;
     private boolean continueKeyWasDown;
+    private PvpChromeController chrome;
+    private Integer practiceColorMask;
 
     public PvpPresentation(
             MatchKernel kernel,
@@ -97,6 +101,24 @@ public final class PvpPresentation {
         this.boardView = new BoardView(d3, n);
         this.boardView.setColorPalette(colorPalette);
         syncPhaseFromKernel();
+    }
+
+    public void attachChrome(PvpChromeController controller) {
+        this.chrome = controller;
+    }
+
+    public MatchPhase kernelPhase() {
+        return kernel.phase();
+    }
+
+    public List<ObservedShot> fireLog() {
+        return kernel.phase() == MatchPhase.SETUP
+                ? Collections.<ObservedShot>emptyList()
+                : kernel.viewFor(humanSeat).fireLog();
+    }
+
+    public Integer practiceColorMask() {
+        return practiceColorMask;
     }
 
     public OrbColorPalette colorPalette() {
@@ -148,13 +170,78 @@ public final class PvpPresentation {
         selectedPort = port;
         PlacementBoard board = uiPhase == UiPhase.SETUP ? secretBoard : deductionBoard;
         practiceTrace = TraceCore.trace(board.toBoardState(), port);
+        practiceColorMask = Integer.valueOf(practiceTrace.colorMask());
     }
 
     /** Clears practice port highlight and beam (Setup / OwnTurn local preview only). */
     public void clearPractice() {
         selectedPort = null;
         practiceTrace = null;
+        practiceColorMask = null;
         boardView.clearBeam();
+    }
+
+    /** Chrome model for {@link PvpChromeController#sync}. */
+    public PvpChromeUi.Model chromeModel() {
+        PlacementBoard tray =
+                uiPhase == UiPhase.SETUP
+                        ? secretBoard
+                        : (uiPhase == UiPhase.OWN_TURN ? deductionBoard : null);
+        boolean canReady =
+                uiPhase == UiPhase.SETUP
+                        && secretBoard.isCompleteClassic()
+                        && !kernel.seat(humanSeat).ready();
+        boolean canFire = uiPhase == UiPhase.OWN_TURN && selectedPort != null;
+        boolean canGuess = uiPhase == UiPhase.OWN_TURN && deductionBoard.isCompleteClassic();
+        return PvpChromeUi.Model.forPresentation(
+                this, canReady, canFire, canGuess, tray);
+    }
+
+    /**
+     * Pointer path after overlay / AI gates: UiKit verbs first, then board pick. Call from scene
+     * after {@link #tick(Input, int, int)}.
+     */
+    public void pollChromeAndBoard(Input input, Viewport viewport) {
+        if (input == null) {
+            return;
+        }
+        if (uiPhase == UiPhase.AI_TURN) {
+            return;
+        }
+        if (chrome != null) {
+            UiHit hit = chrome.poll(input);
+            if (hit != null && hit.activated() && hit.id() != null) {
+                onChromeActivated(hit.id());
+                return;
+            }
+        }
+        if (input.justTouched()) {
+            onBoardTap(input.getX(), input.getY(), viewport);
+        }
+    }
+
+    /** Frame prep: sizing, kernel sync, AI seat, overlay keys — no board/chrome pointer. */
+    public void tick(Input input, int screenWidth, int screenHeight) {
+        boardView.ensureSized(screenWidth, screenHeight);
+        syncPhaseFromKernel();
+        if (uiPhase == UiPhase.AI_TURN && !holdFireResult) {
+            runAiTurn();
+            syncPhaseFromKernel();
+        }
+        if (input == null) {
+            return;
+        }
+        if (uiPhase == UiPhase.INCOMING_FIRE || uiPhase == UiPhase.FIRE_RESULT) {
+            if (input.justTouched()) {
+                dismissResultOverlay();
+            }
+            handleContinueKeys(input);
+            return;
+        }
+        if (uiPhase == UiPhase.AI_TURN) {
+            return;
+        }
+        handleKeys(input);
     }
 
     /** Human Fire verb — HUD only; never pushes opponent path into BoardView. */
@@ -182,31 +269,10 @@ public final class PvpPresentation {
         return result;
     }
 
-    public void update(Input input, int screenWidth, int screenHeight) {
-        boardView.ensureSized(screenWidth, screenHeight);
-        syncPhaseFromKernel();
-        if (uiPhase == UiPhase.AI_TURN && !holdFireResult) {
-            runAiTurn();
-            syncPhaseFromKernel();
-        }
-        if (input == null) {
-            return;
-        }
-        // Result overlays must accept dismiss even while place/Fire/Guess are locked.
-        if (uiPhase == UiPhase.INCOMING_FIRE || uiPhase == UiPhase.FIRE_RESULT) {
-            if (input.justTouched()) {
-                dismissResultOverlay();
-            }
-            handleContinueKeys(input);
-            return;
-        }
-        if (uiPhase == UiPhase.AI_TURN) {
-            return;
-        }
-        if (input.justTouched()) {
-            onTap(input.getX(), input.getY(), screenWidth, screenHeight);
-        }
-        handleKeys(input);
+    public void update(
+            Input input, int logicalWidth, int logicalHeight, Viewport viewport) {
+        tick(input, logicalWidth, logicalHeight);
+        pollChromeAndBoard(input, viewport);
     }
 
     public void render(Draw2D draw2d, Font font, int screenWidth, int screenHeight) {
@@ -240,42 +306,6 @@ public final class PvpPresentation {
             boardView.clearBeam();
         }
         boardView.renderBoard(bound, highlight);
-        PlacementBoard tray =
-                uiPhase == UiPhase.SETUP
-                        ? secretBoard
-                        : (uiPhase == UiPhase.OWN_TURN ? deductionBoard : null);
-        boolean canReady =
-                uiPhase == UiPhase.SETUP
-                        && secretBoard.isCompleteClassic()
-                        && !kernel.seat(humanSeat).ready();
-        boolean canFire = uiPhase == UiPhase.OWN_TURN && selectedPort != null;
-        boolean canGuess =
-                uiPhase == UiPhase.OWN_TURN && deductionBoard.isCompleteClassic();
-        FireObservation hud =
-                (lastFirerHud != null && lastFirerHud.visitedCells() == null) ? lastFirerHud : null;
-        List<ObservedShot> log =
-                kernel.phase() == MatchPhase.SETUP
-                        ? Collections.<ObservedShot>emptyList()
-                        : kernel.viewFor(humanSeat).fireLog();
-        Integer practiceColor =
-                practiceTrace != null ? Integer.valueOf(practiceTrace.colorMask()) : null;
-        PvpChrome.render(
-                draw2d,
-                font,
-                screenWidth,
-                screenHeight,
-                uiPhase,
-                selected,
-                tray,
-                hud,
-                log,
-                selectedPort,
-                practiceColor,
-                inputLocked(),
-                canReady,
-                canFire,
-                canGuess,
-                colorPalette);
     }
 
     public void dispose() {
@@ -403,33 +433,48 @@ public final class PvpPresentation {
         guessKeyWasDown = guessDown;
     }
 
-    private void onTap(int inputX, int inputY, int screenWidth, int screenHeight) {
-        if (uiPhase == UiPhase.SETUP) {
-            PvpChrome.ChromeHit chrome = PvpChrome.hitTest(inputX, inputY, screenWidth, screenHeight);
-            switch (chrome) {
-                case TRAY_ORB_1:
-                    selected = PieceType.ORB_1;
-                    return;
-                case TRAY_ORB_2:
-                    selected = PieceType.ORB_2;
-                    return;
-                case TRAY_ORB_3:
-                    selected = PieceType.ORB_3;
-                    return;
-                case TRAY_FORWARD:
-                    selected = PieceType.FORWARD;
-                    return;
-                case TRAY_BACK:
-                    selected = PieceType.BACK;
-                    return;
-                case READY:
-                    tryReady();
-                    return;
-                case NONE:
-                default:
-                    break;
+    void onChromeActivated(String id) {
+        if (id == null) {
+            return;
+        }
+        if (PvpChromeUi.ID_TRAY_ORB_1.equals(id)) {
+            selected = PieceType.ORB_1;
+            return;
+        }
+        if (PvpChromeUi.ID_TRAY_ORB_2.equals(id)) {
+            selected = PieceType.ORB_2;
+            return;
+        }
+        if (PvpChromeUi.ID_TRAY_ORB_3.equals(id)) {
+            selected = PieceType.ORB_3;
+            return;
+        }
+        if (PvpChromeUi.ID_TRAY_FORWARD.equals(id)) {
+            selected = PieceType.FORWARD;
+            return;
+        }
+        if (PvpChromeUi.ID_TRAY_BACK.equals(id)) {
+            selected = PieceType.BACK;
+            return;
+        }
+        if (PvpChromeUi.ID_READY.equals(id)) {
+            tryReady();
+            return;
+        }
+        if (PvpChromeUi.ID_FIRE.equals(id)) {
+            if (selectedPort != null) {
+                fireAsHuman(selectedPort);
             }
-            BoardView.Pick hit = boardView.pick(inputX, inputY);
+            return;
+        }
+        if (PvpChromeUi.ID_GUESS.equals(id)) {
+            tryGuess();
+        }
+    }
+
+    private void onBoardTap(float windowX, float windowY, Viewport viewport) {
+        if (uiPhase == UiPhase.SETUP) {
+            BoardView.Pick hit = boardView.pickFromWindow(viewport, windowX, windowY);
             if (hit.port() != null) {
                 practicePort(hit.port());
                 return;
@@ -445,37 +490,7 @@ public final class PvpPresentation {
         if (uiPhase != UiPhase.OWN_TURN) {
             return;
         }
-        PvpChrome.ChromeHit chrome = PvpChrome.hitTest(inputX, inputY, screenWidth, screenHeight);
-        switch (chrome) {
-            case TRAY_ORB_1:
-                selected = PieceType.ORB_1;
-                return;
-            case TRAY_ORB_2:
-                selected = PieceType.ORB_2;
-                return;
-            case TRAY_ORB_3:
-                selected = PieceType.ORB_3;
-                return;
-            case TRAY_FORWARD:
-                selected = PieceType.FORWARD;
-                return;
-            case TRAY_BACK:
-                selected = PieceType.BACK;
-                return;
-            case FIRE:
-                if (selectedPort != null) {
-                    fireAsHuman(selectedPort);
-                }
-                return;
-            case GUESS:
-                tryGuess();
-                return;
-            case READY:
-            case NONE:
-            default:
-                break;
-        }
-        BoardView.Pick hit = boardView.pick(inputX, inputY);
+        BoardView.Pick hit = boardView.pickFromWindow(viewport, windowX, windowY);
         if (hit.port() != null) {
             practicePort(hit.port());
             return;
@@ -496,6 +511,7 @@ public final class PvpPresentation {
         }
         PlacementBoard board = uiPhase == UiPhase.SETUP ? secretBoard : deductionBoard;
         practiceTrace = TraceCore.trace(board.toBoardState(), selectedPort);
+        practiceColorMask = Integer.valueOf(practiceTrace.colorMask());
     }
 
     private void placeOrRemove(PlacementBoard board, Cell cell) {

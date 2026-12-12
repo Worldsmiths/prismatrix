@@ -1,0 +1,277 @@
+package io.github.worldsmiths.prismatrix.pvp;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.worldsmiths.core.FakeEngineServices;
+import io.github.worldsmiths.core.FakeInput;
+import io.github.worldsmiths.core.Font;
+import io.github.worldsmiths.core.ui.FakeUiKit;
+import io.github.worldsmiths.core.ui.UiBounds;
+import io.github.worldsmiths.core.ui.UiPointers;
+import io.github.worldsmiths.prismatrix.optics.BoardState;
+import io.github.worldsmiths.prismatrix.optics.Cell;
+import io.github.worldsmiths.prismatrix.optics.PieceType;
+import io.github.worldsmiths.prismatrix.optics.Port;
+import io.github.worldsmiths.prismatrix.puzzle.PlacementBoard;
+import java.util.List;
+import java.util.Random;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** UiKit PvP play chrome: Ready / Fire / Guess activate without keyboard. */
+class PvpChromeUiTest {
+
+    private FakeEngineServices services;
+    private FakeUiKit uiKit;
+    private Font font;
+    private PvpChromeController chrome;
+
+    @BeforeEach
+    void setUp() {
+        services = new FakeEngineServices();
+        uiKit = services.uiKit();
+        seedPvpMeasures(uiKit);
+        services.graphics().setSize(800, 600);
+        services.viewport().onWindowResize(800, 600);
+        services.ui().putFont("fonts/hud.fnt");
+        font = services.ui().createFont("fonts/hud.fnt");
+        chrome = new PvpChromeController(uiKit, font);
+        UiPointers.reset();
+    }
+
+    @Test
+    void buildRecordsReadyFireGuessCreateIds() {
+        PvpChromeUi.Model model =
+                model(PvpPresentation.UiPhase.OWN_TURN, false, true, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertTrue(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, PvpChromeUi.ID_FIRE),
+                "CREATE pvp-fire");
+        assertTrue(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, PvpChromeUi.ID_GUESS),
+                "CREATE pvp-guess");
+    }
+
+    @Test
+    void activateReadyWithoutKeyboard() {
+        MatchKernel kernel = new MatchKernel(MatchRules.classic(), new Random(3));
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(3));
+        fillClassicSecret(presentation);
+        PvpChromeUi.Model model = chromeModel(presentation, true, false, false);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        presentation.attachChrome(chrome);
+
+        tapLeafAndPoll(presentation, PvpChromeUi.ID_READY);
+
+        assertTrue(kernel.seat(SeatId.A).ready());
+        assertTrue(
+                containsActivatedHit(uiKit.commands(), PvpChromeUi.ID_READY),
+                "HIT pvp-ready activated without keys");
+    }
+
+    @Test
+    void activateFireWithoutKeyboard() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        assertEquals(PvpPresentation.UiPhase.OWN_TURN, presentation.uiPhase());
+
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        presentation.practicePort(entry);
+        fillClassicDeduction(presentation);
+        PvpChromeUi.Model fireModel = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, fireModel);
+        chrome.sync(fireModel);
+        presentation.attachChrome(chrome);
+
+        tapLeafAndPoll(presentation, PvpChromeUi.ID_FIRE);
+        assertTrue(
+                containsActivatedHit(uiKit.commands(), PvpChromeUi.ID_FIRE),
+                "HIT pvp-fire activated");
+        assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT);
+    }
+
+    @Test
+    void activateGuessWithoutKeyboard() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        fillClassicDeduction(presentation);
+        PvpChromeUi.Model guessModel = chromeModel(presentation, false, false, true);
+        seedStatusLine(uiKit, guessModel);
+        chrome.sync(guessModel);
+        presentation.attachChrome(chrome);
+
+        tapLeafAndPoll(presentation, PvpChromeUi.ID_GUESS);
+        assertTrue(
+                containsActivatedHit(uiKit.commands(), PvpChromeUi.ID_GUESS),
+                "HIT pvp-guess activated");
+    }
+
+    private void tapLeafAndPoll(PvpPresentation presentation, String leafId) {
+        chrome.draw(services.draw2d(), font);
+        UiBounds bounds = chrome.buttonBounds(leafId);
+        FakeInput input = services.input();
+        input.tap((int) bounds.centerX(), (int) bounds.centerY());
+        presentation.pollChromeAndBoard(input, services.viewport());
+        input.beginFrame();
+        input.release();
+        presentation.pollChromeAndBoard(input, services.viewport());
+    }
+
+    private static PvpChromeUi.Model chromeModel(
+            PvpPresentation presentation, boolean canReady, boolean canFire, boolean canGuess) {
+        return PvpChromeUi.Model.forPresentation(
+                presentation,
+                canReady,
+                canFire,
+                canGuess,
+                presentation.uiPhase() == PvpPresentation.UiPhase.SETUP
+                        ? presentation.secretBoard()
+                        : (presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN
+                                ? presentation.deductionBoard()
+                                : null));
+    }
+
+    private static PvpChromeUi.Model model(
+            PvpPresentation.UiPhase phase,
+            boolean canReady,
+            boolean canFire,
+            boolean canGuess,
+            boolean showTray) {
+        return new PvpChromeUi.Model(
+                phase,
+                null,
+                null,
+                java.util.Collections.<ObservedShot>emptyList(),
+                null,
+                null,
+                false,
+                canReady,
+                canFire,
+                canGuess,
+                showTray,
+                io.github.worldsmiths.prismatrix.optics.OrbColorPalette.defaultPalette());
+    }
+
+    private static MatchKernel playingHumanFirst() {
+        Random coin =
+                new Random() {
+                    @Override
+                    public boolean nextBoolean() {
+                        return true;
+                    }
+                };
+        MatchKernel kernel = new MatchKernel(MatchRules.classic(), coin);
+        BoardState classic = classicBoard();
+        assertTrue(kernel.ready(SeatId.A, classic).accepted());
+        assertTrue(kernel.ready(SeatId.B, classic).accepted());
+        return kernel;
+    }
+
+    private static AiPolicy idleAi() {
+        return new AiPolicy() {
+            @Override
+            public BoardState proposeSetup(MatchRules rules, Random random) {
+                return classicBoard();
+            }
+
+            @Override
+            public AiAction decide(MatchView view, Random random) {
+                return AiAction.fire(Port.of(Port.Side.B, 0, 8));
+            }
+        };
+    }
+
+    private static void fillClassicSecret(PvpPresentation presentation) {
+        PlacementBoard board = presentation.secretBoard();
+        board.place(0, 0, PieceType.ORB_1);
+        board.place(1, 0, PieceType.ORB_2);
+        board.place(2, 0, PieceType.ORB_3);
+        board.place(3, 0, PieceType.FORWARD);
+        board.place(4, 0, PieceType.FORWARD);
+        board.place(5, 0, PieceType.BACK);
+        board.place(6, 0, PieceType.BACK);
+    }
+
+    private static void fillClassicDeduction(PvpPresentation presentation) {
+        PlacementBoard board = presentation.deductionBoard();
+        board.place(0, 0, PieceType.ORB_1);
+        board.place(1, 0, PieceType.ORB_2);
+        board.place(2, 0, PieceType.ORB_3);
+        board.place(3, 0, PieceType.FORWARD);
+        board.place(4, 0, PieceType.FORWARD);
+        board.place(5, 0, PieceType.BACK);
+        board.place(6, 0, PieceType.BACK);
+    }
+
+    private static BoardState classicBoard() {
+        return BoardState.builder(8)
+                .place(0, 0, PieceType.ORB_1)
+                .place(1, 0, PieceType.ORB_2)
+                .place(2, 0, PieceType.ORB_3)
+                .place(3, 0, PieceType.FORWARD)
+                .place(4, 0, PieceType.FORWARD)
+                .place(5, 0, PieceType.BACK)
+                .place(6, 0, PieceType.BACK)
+                .build();
+    }
+
+    private static void seedStatusLine(FakeUiKit uiKit, PvpChromeUi.Model model) {
+        String line = model.statusLine();
+        try {
+            uiKit.seedMeasureAdvance(line, Math.max(120f, line.length() * 6f));
+        } catch (io.github.worldsmiths.core.EngineException already) {
+            // duplicate line text across syncs in one test
+        }
+    }
+
+    static void seedPvpMeasures(FakeUiKit uiKit) {
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_READY, 48f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FIRE, 32f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_GUESS, 40f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_1, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_3, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FORWARD, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_BACK, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.HUD_STATUS_PLACEHOLDER, 120f);
+    }
+
+    private static boolean contains(
+            List<FakeUiKit.Command> commands, FakeUiKit.Command.Kind kind, String id) {
+        for (FakeUiKit.Command command : commands) {
+            if (command.kind == kind && id.equals(command.id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsActivatedHit(List<FakeUiKit.Command> commands, String id) {
+        for (FakeUiKit.Command command : commands) {
+            if (command.kind == FakeUiKit.Command.Kind.HIT
+                    && id.equals(command.id)
+                    && command.activated) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

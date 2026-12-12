@@ -5,10 +5,10 @@ import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.Localization;
 import io.github.worldsmiths.core.Save;
 import io.github.worldsmiths.core.ui.Button;
-import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiHit;
 import io.github.worldsmiths.core.ui.UiKit;
+import io.github.worldsmiths.prismatrix.PlayMetrics;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import java.util.HashMap;
 import java.util.Map;
@@ -59,7 +59,7 @@ public final class MenuUiController {
         buttonsById.clear();
         settingsLeaves = null;
         kit.clear();
-        kit.setViewport(viewportWidth, viewportHeight, Insets.ZERO, 1f);
+        PlayMetrics.bindOverlayKit(kit, viewportWidth, viewportHeight);
         kit.bindMeasure(measureFont);
         switch (phase) {
             case HUB:
@@ -98,7 +98,7 @@ public final class MenuUiController {
     }
 
     public void draw(Draw2D draw2d, Font font) {
-        kit.setViewport(viewportWidth, viewportHeight, Insets.ZERO, 1f);
+        PlayMetrics.bindOverlayKit(kit, viewportWidth, viewportHeight);
         kit.layout();
         kit.draw(draw2d, font);
     }
@@ -167,7 +167,9 @@ public final class MenuUiController {
     }
 
     private void rememberWorld(WorldSelect.WorldLeaves leaves) {
-        buttonsById.put(leaves.world1.id(), leaves.world1);
+        for (int i = 1; i <= 5; i++) {
+            buttonsById.put(leaves.levelButton(i).id(), leaves.levelButton(i));
+        }
         buttonsById.put(leaves.back.id(), leaves.back);
     }
 

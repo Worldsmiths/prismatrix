@@ -57,4 +57,8 @@ public final class SceneRuntime {
     public int[] screenSize() {
         return game.screenSize();
     }
+
+    public int[] overlaySize() {
+        return game.overlaySize();
+    }
 }

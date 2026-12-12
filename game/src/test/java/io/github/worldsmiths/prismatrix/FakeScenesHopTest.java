@@ -55,7 +55,7 @@ class FakeScenesHopTest {
         tapMenu(game, input, MenuHub.ID_PUZZLE);
         assertEquals(SceneNames.WORLD_SELECT, scenes.current().name);
 
-        tapMenu(game, input, WorldSelect.ID_WORLD_1);
+        tapMenu(game, input, WorldSelect.levelId(1));
         assertEquals(SceneNames.PUZZLE, scenes.current().name);
         assertFalse(game.menuModeForTest());
         assertTrue(
@@ -96,7 +96,7 @@ class FakeScenesHopTest {
 
         kit.clearCommands();
         game.goToMenuPhase(io.github.worldsmiths.prismatrix.menu.MenuPhase.WORLD_SELECT);
-        tapMenu(game, services.input(), WorldSelect.ID_WORLD_1);
+        tapMenu(game, services.input(), WorldSelect.levelId(1));
 
         assertTrue(
                 countUiKitKind(kit.commands(), FakeUiKit.Command.Kind.DISPOSE) >= 1,

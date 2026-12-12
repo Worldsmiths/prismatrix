@@ -14,6 +14,7 @@ import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.prismatrix.menu.AppSettings;
 import io.github.worldsmiths.prismatrix.menu.MatchSettings;
+import io.github.worldsmiths.prismatrix.pvp.PvpChromeUi;
 import io.github.worldsmiths.prismatrix.menu.MenuHub;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.WorldSelect;
@@ -205,21 +206,22 @@ class PrismatrixGameTest {
     }
 
     @Test
-    void pointerOnWorld1EntersPuzzle() {
+    void pointerOnWorldLevel01EntersPuzzle() {
         FakeEngineServices services = bootServices(true);
         PrismatrixGame game = new PrismatrixGame();
         game.create(services);
 
         game.goToMenuPhase(MenuPhase.WORLD_SELECT);
-        tapMenuButton(services.input(), game, WorldSelect.ID_WORLD_1);
+        tapMenuButton(services.input(), game, WorldSelect.levelId(1));
 
         assertEquals(PrismatrixGame.PlayMode.PUZZLE, game.playMode());
+        assertEquals("levels/w1/01.json", game.selectedLevelPath());
 
         game.dispose();
     }
 
     @Test
-    void focusActivateOnWorld1EntersPuzzle() {
+    void focusActivateOnWorldLevel01EntersPuzzle() {
         FakeEngineServices services = bootServices(true);
         PrismatrixGame game = new PrismatrixGame();
         game.create(services);
@@ -230,6 +232,25 @@ class PrismatrixGameTest {
         assertEquals(PrismatrixGame.PlayMode.PUZZLE, game.playMode());
 
         game.dispose();
+    }
+
+    @Test
+    void worldSelectLevels01Through05SetPackagedPaths() {
+        for (int level = 1; level <= 5; level++) {
+            FakeEngineServices services = bootServices(false);
+            String path = "levels/w1/" + String.format("%02d", level) + ".json";
+            services.files().putInternal(path, MINIMAL_LEVEL);
+            PrismatrixGame game = new PrismatrixGame();
+            game.create(services);
+
+            game.goToMenuPhase(MenuPhase.WORLD_SELECT);
+            tapMenuButton(services.input(), game, WorldSelect.levelId(level));
+
+            assertEquals(PrismatrixGame.PlayMode.PUZZLE, game.playMode());
+            assertEquals(path, game.selectedLevelPath());
+
+            game.dispose();
+        }
     }
 
     @Test
@@ -255,7 +276,9 @@ class PrismatrixGameTest {
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.WORLD_SELECT);
-        pressKey(input, game, Key.TAB);
+        for (int i = 0; i < 5; i++) {
+            pressKey(input, game, Key.TAB);
+        }
         pressKey(input, game, Key.ENTER);
 
         assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
@@ -601,6 +624,8 @@ class PrismatrixGameTest {
         }
         services.ui().putFont(PrismatrixGame.HUD_FONT);
         services.graphics().setSize(800, 600);
+        PlayMetrics.configurePhoneViewport(services.viewport());
+        services.viewport().onWindowResize(800, 600);
         seedPackagedStrings(services);
         seedHubMeasures(services.uiKit());
         return services;
@@ -636,8 +661,10 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(MenuHub.LABEL_PVP, 32f);
         uiKit.seedMeasureAdvance(MenuHub.LABEL_SETTINGS, 64f);
         uiKit.seedMeasureAdvance(WorldSelect.TITLE_TEXT, 96f);
-        uiKit.seedMeasureAdvance(WorldSelect.LABEL_WORLD_1, 56f);
         uiKit.seedMeasureAdvance(WorldSelect.LABEL_BACK, 40f);
+        for (int i = 1; i <= 5; i++) {
+            uiKit.seedMeasureAdvance(WorldSelect.levelLabel(i), 32f);
+        }
         uiKit.seedMeasureAdvance("Ajustes", 80f);
         uiKit.seedMeasureAdvance("Music", 56f);
         uiKit.seedMeasureAdvance("Música", 64f);
@@ -650,6 +677,15 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_NOVICE, 48f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_TACTICIAN, 72f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_COLORS, 48f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.HUD_STATUS_PLACEHOLDER, 120f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_READY, 48f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FIRE, 32f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_GUESS, 40f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_1, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_3, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FORWARD, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_BACK, 16f);
     }
 
     private static void tapMenuButton(FakeInput input, PrismatrixGame game, String leafId) {

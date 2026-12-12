@@ -3,6 +3,7 @@ package io.github.worldsmiths.prismatrix.scenes;
 import io.github.worldsmiths.prismatrix.pvp.MatchKernel;
 import io.github.worldsmiths.prismatrix.pvp.MatchRules;
 import io.github.worldsmiths.prismatrix.pvp.NoviceAiPolicy;
+import io.github.worldsmiths.prismatrix.pvp.PvpChromeController;
 import io.github.worldsmiths.prismatrix.pvp.PvpPresentation;
 import io.github.worldsmiths.prismatrix.pvp.SeatId;
 import io.github.worldsmiths.prismatrix.pvp.TacticianAiPolicy;
@@ -14,11 +15,20 @@ public final class PvpSceneController implements SceneController {
 
     private MatchKernel kernel;
     private PvpPresentation presentation;
+    private PvpChromeController chrome;
 
     private PvpSceneController() {}
 
     public static PvpSceneController instance() {
         return INSTANCE;
+    }
+
+    PvpChromeController chromeForTest() {
+        return chrome;
+    }
+
+    PvpPresentation presentationForTest() {
+        return presentation;
     }
 
     @Override
@@ -47,6 +57,10 @@ public final class PvpSceneController implements SceneController {
                         tactician ? new TacticianAiPolicy() : new NoviceAiPolicy(),
                         runtime.services().d3(),
                         new Random());
+        chrome = new PvpChromeController(runtime.services().uiKit(), runtime.font());
+        presentation.attachChrome(chrome);
+        applyChromeViewport(runtime);
+        chrome.sync(presentation.chromeModel());
     }
 
     @Override
@@ -56,11 +70,16 @@ public final class PvpSceneController implements SceneController {
 
     @Override
     public void update(SceneRuntime runtime, float delta) {
-        if (presentation == null) {
+        if (presentation == null || chrome == null) {
             return;
         }
-        int[] size = runtime.screenSize();
-        presentation.update(runtime.services().input(), size[0], size[1]);
+        int[] logical = runtime.screenSize();
+        int[] overlay = runtime.overlaySize();
+        applyChromeViewport(runtime);
+        chrome.sync(presentation.chromeModel());
+        presentation.tick(runtime.services().input(), logical[0], logical[1]);
+        presentation.pollChromeAndBoard(
+                runtime.services().input(), runtime.services().viewport());
     }
 
     @Override
@@ -68,12 +87,31 @@ public final class PvpSceneController implements SceneController {
         if (presentation == null || runtime.font() == null) {
             return;
         }
-        int[] size = runtime.screenSize();
+        int[] logical = runtime.screenSize();
         presentation.render(
-                runtime.services().draw2d(), runtime.font(), size[0], size[1]);
+                runtime.services().draw2d(), runtime.font(), logical[0], logical[1]);
+    }
+
+    @Override
+    public void renderOverlay(SceneRuntime runtime) {
+        if (chrome == null || presentation == null || runtime.font() == null) {
+            return;
+        }
+        applyChromeViewport(runtime);
+        chrome.sync(presentation.chromeModel());
+        chrome.draw(runtime.services().draw2d(), runtime.font());
+    }
+
+    private void applyChromeViewport(SceneRuntime runtime) {
+        int[] overlay = runtime.overlaySize();
+        chrome.setViewport(overlay[0], overlay[1]);
     }
 
     private void disposePlay() {
+        if (chrome != null) {
+            chrome.clear();
+            chrome = null;
+        }
         if (presentation != null) {
             presentation.dispose();
             presentation = null;

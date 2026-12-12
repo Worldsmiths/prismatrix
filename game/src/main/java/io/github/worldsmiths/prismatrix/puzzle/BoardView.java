@@ -9,6 +9,7 @@ import io.github.worldsmiths.core.d3.ModelInstance;
 import io.github.worldsmiths.core.d3.OrthographicCamera;
 import io.github.worldsmiths.core.d3.Ray;
 import io.github.worldsmiths.core.d3.D3;
+import io.github.worldsmiths.core.viewport.Viewport;
 import io.github.worldsmiths.prismatrix.optics.BeamPathTint;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.Cell;
@@ -147,6 +148,21 @@ public final class BoardView {
      * intended world hit (cell center or just outside a border within {@link
      * BoardPlane#portStripMargin}); screen coords are ignored by the fake seed.
      */
+    /**
+     * Maps window pointer through {@link Viewport#windowToContent} then resolves a pick in logical
+     * space. Gutter taps return an empty pick (no port/cell).
+     */
+    public Pick pickFromWindow(Viewport viewport, float windowX, float windowY) {
+        if (viewport == null) {
+            return Pick.miss();
+        }
+        float[] content = new float[2];
+        if (!viewport.windowToContent(windowX, windowY, content)) {
+            return Pick.miss();
+        }
+        return pick(content[0], content[1]);
+    }
+
     public Pick pick(float screenX, float screenY) {
         requireCamera();
         camera.update();
@@ -737,6 +753,10 @@ public final class BoardView {
 
         static Pick cell(Cell cell) {
             return new Pick(null, cell);
+        }
+
+        static Pick miss() {
+            return new Pick(null, null);
         }
 
         public Port port() {
