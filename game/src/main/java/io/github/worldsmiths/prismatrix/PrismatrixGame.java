@@ -9,6 +9,7 @@ import io.github.worldsmiths.core.WorldsmithsGame;
 import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiKit;
+import io.github.worldsmiths.prismatrix.menu.AppSettings;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.MenuUiController;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
@@ -28,6 +29,7 @@ import io.github.worldsmiths.prismatrix.scenes.WorldSelectSceneController;
 public final class PrismatrixGame implements WorldsmithsGame {
 
     public static final String FIRST_LEVEL_PATH = "levels/w1/01.json";
+    public static final String STRINGS_PATH = "i18n/strings.csv";
     static final String HUD_FONT = "fonts/hud.fnt";
 
     enum PlayMode {
@@ -184,6 +186,9 @@ public final class PrismatrixGame implements WorldsmithsGame {
         }
         this.services = services;
         services.graphics().setTitle("Prismatrix");
+        services.localization().load(STRINGS_PATH);
+        String locale = services.save().getString(AppSettings.KEY_LOCALE, "en");
+        services.localization().setLocale(locale);
         font = services.ui().createFont(HUD_FONT);
         menuUi = new MenuUiController(services.uiKit(), font);
         runtime = new SceneRuntime(this, services, font);
@@ -226,6 +231,13 @@ public final class PrismatrixGame implements WorldsmithsGame {
         kit.setViewport(size[0], size[1], Insets.ZERO, 1f);
         kit.layout();
         kit.draw(services.draw2d(), font);
+    }
+
+    @Override
+    public void pause() {
+        if (services != null) {
+            services.save().flush();
+        }
     }
 
     @Override

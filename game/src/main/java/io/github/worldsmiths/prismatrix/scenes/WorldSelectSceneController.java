@@ -39,7 +39,9 @@ public final class WorldSelectSceneController extends MenuSceneController {
         ui.rebuild(
                 MenuPhase.WORLD_SELECT,
                 runtime.menuOrbColors(),
-                runtime.matchDraftTactician());
+                runtime.matchDraftTactician(),
+                null,
+                null);
     }
 
     @Override

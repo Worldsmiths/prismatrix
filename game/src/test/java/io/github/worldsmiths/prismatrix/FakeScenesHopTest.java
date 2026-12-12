@@ -142,6 +142,7 @@ class FakeScenesHopTest {
         }
         services.ui().putFont(PrismatrixGame.HUD_FONT);
         services.graphics().setSize(800, 600);
+        PrismatrixGameTest.seedPackagedStrings(services);
         PrismatrixGameTest.seedHubMeasures(services.uiKit());
         return services;
     }

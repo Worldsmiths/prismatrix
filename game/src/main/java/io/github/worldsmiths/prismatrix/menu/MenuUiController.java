@@ -2,6 +2,8 @@ package io.github.worldsmiths.prismatrix.menu;
 
 import io.github.worldsmiths.core.Draw2D;
 import io.github.worldsmiths.core.Font;
+import io.github.worldsmiths.core.Localization;
+import io.github.worldsmiths.core.Save;
 import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
@@ -20,6 +22,7 @@ public final class MenuUiController {
     private final UiKit kit;
     private final Font measureFont;
     private final Map<String, Button> buttonsById = new HashMap<String, Button>();
+    private AppSettings.SettingsLeaves settingsLeaves;
     private int viewportWidth = 800;
     private int viewportHeight = 600;
 
@@ -45,11 +48,16 @@ public final class MenuUiController {
      * {@link MenuPhase#MATCH_SETTINGS}.
      */
     public void rebuild(
-            MenuPhase phase, OrbColorPalette.Id matchPalette, boolean matchDraftTactician) {
+            MenuPhase phase,
+            OrbColorPalette.Id matchPalette,
+            boolean matchDraftTactician,
+            Localization localization,
+            Save save) {
         if (phase == null) {
             throw new NullPointerException("phase");
         }
         buttonsById.clear();
+        settingsLeaves = null;
         kit.clear();
         kit.setViewport(viewportWidth, viewportHeight, Insets.ZERO, 1f);
         kit.bindMeasure(measureFont);
@@ -64,7 +72,10 @@ public final class MenuUiController {
                 rememberMatch(MatchSettings.build(kit, matchPalette, matchDraftTactician));
                 break;
             case APP_SETTINGS:
-                rememberSettings(AppSettings.build(kit));
+                if (localization == null || save == null) {
+                    throw new NullPointerException("localization and save required for APP_SETTINGS");
+                }
+                rememberSettings(AppSettings.build(kit, localization, save));
                 break;
             default:
                 throw new IllegalStateException("unknown phase: " + phase);
@@ -74,7 +85,16 @@ public final class MenuUiController {
 
     public void clear() {
         buttonsById.clear();
+        settingsLeaves = null;
         kit.clear();
+    }
+
+    /** Stub-persists music + volume toggles while App Settings is active (no flush). */
+    public void persistAppSettings(Save save) {
+        if (settingsLeaves == null || save == null) {
+            return;
+        }
+        AppSettings.persistPrefs(save, settingsLeaves.musicToggle, settingsLeaves.volumeSlider);
     }
 
     public void draw(Draw2D draw2d, Font font) {
@@ -99,8 +119,7 @@ public final class MenuUiController {
         if (id == null) {
             throw new NullPointerException("id");
         }
-        int n = buttonsById.size();
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < 32; i++) {
             if (id.equals(kit.focusScope().focusedId())) {
                 return;
             }
@@ -160,6 +179,8 @@ public final class MenuUiController {
     }
 
     private void rememberSettings(AppSettings.SettingsLeaves leaves) {
+        settingsLeaves = leaves;
         buttonsById.put(leaves.back.id(), leaves.back);
+        buttonsById.put(leaves.localeToggle.id(), leaves.localeToggle);
     }
 }

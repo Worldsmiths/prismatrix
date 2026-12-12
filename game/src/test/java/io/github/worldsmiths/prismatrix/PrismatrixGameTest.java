@@ -6,7 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
+import io.github.worldsmiths.core.FakeLocalization;
 import io.github.worldsmiths.core.Key;
+import java.util.HashMap;
+import java.util.Map;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.prismatrix.menu.AppSettings;
@@ -515,6 +518,7 @@ class PrismatrixGameTest {
         game.create(services);
 
         game.goToMenuPhase(MenuPhase.APP_SETTINGS);
+        game.menuUi().focusOn(AppSettings.ID_BACK);
         pressKey(services.input(), game, Key.ENTER);
 
         assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
@@ -597,9 +601,34 @@ class PrismatrixGameTest {
         }
         services.ui().putFont(PrismatrixGame.HUD_FONT);
         services.graphics().setSize(800, 600);
+        seedPackagedStrings(services);
         seedHubMeasures(services.uiKit());
         return services;
     }
+
+    static void seedPackagedStrings(FakeEngineServices services) {
+        services.files().putInternal(PrismatrixGame.STRINGS_PATH, PACKAGED_SETTINGS_CSV);
+        FakeLocalization loc = services.localization();
+        Map<String, String> en = new HashMap<String, String>();
+        en.put(AppSettings.TR_TITLE, "Settings");
+        en.put(AppSettings.TR_MUSIC, "Music");
+        en.put(AppSettings.TR_VOLUME, "Volume");
+        en.put(AppSettings.TR_LOCALE_TOGGLE, "Español");
+        Map<String, String> es = new HashMap<String, String>();
+        es.put(AppSettings.TR_TITLE, "Ajustes");
+        es.put(AppSettings.TR_MUSIC, "Música");
+        es.put(AppSettings.TR_VOLUME, "Volumen");
+        es.put(AppSettings.TR_LOCALE_TOGGLE, "English");
+        loc.putTable("en", en);
+        loc.putTable("es", es);
+    }
+
+    private static final String PACKAGED_SETTINGS_CSV =
+            "key,en,es\n"
+                    + "settings.title,Settings,Ajustes\n"
+                    + "settings.music,Music,Música\n"
+                    + "settings.volume,Volume,Volumen\n"
+                    + "settings.locale_toggle,Español,English\n";
 
     static void seedHubMeasures(FakeUiKit uiKit) {
         uiKit.seedMeasureAdvance(MenuHub.TITLE_TEXT, 96f);
@@ -609,7 +638,13 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(WorldSelect.TITLE_TEXT, 96f);
         uiKit.seedMeasureAdvance(WorldSelect.LABEL_WORLD_1, 56f);
         uiKit.seedMeasureAdvance(WorldSelect.LABEL_BACK, 40f);
-        uiKit.seedMeasureAdvance(AppSettings.COMING_SOON_TEXT, 88f);
+        uiKit.seedMeasureAdvance("Ajustes", 80f);
+        uiKit.seedMeasureAdvance("Music", 56f);
+        uiKit.seedMeasureAdvance("Música", 64f);
+        uiKit.seedMeasureAdvance("Volume", 64f);
+        uiKit.seedMeasureAdvance("Volumen", 72f);
+        uiKit.seedMeasureAdvance("Español", 72f);
+        uiKit.seedMeasureAdvance("English", 64f);
         uiKit.seedMeasureAdvance(MatchSettings.TITLE_TEXT, 112f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_START, 40f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_NOVICE, 48f);

@@ -41,7 +41,9 @@ public final class MatchSettingsSceneController extends MenuSceneController {
         ui.rebuild(
                 MenuPhase.MATCH_SETTINGS,
                 runtime.menuOrbColors(),
-                runtime.matchDraftTactician());
+                runtime.matchDraftTactician(),
+                null,
+                null);
     }
 
     @Override
@@ -76,6 +78,8 @@ public final class MatchSettingsSceneController extends MenuSceneController {
         ui.rebuild(
                 MenuPhase.MATCH_SETTINGS,
                 runtime.menuOrbColors(),
-                runtime.matchDraftTactician());
+                runtime.matchDraftTactician(),
+                null,
+                null);
     }
 }

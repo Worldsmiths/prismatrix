@@ -39,7 +39,11 @@ public final class HubSceneController extends MenuSceneController {
         int[] size = runtime.screenSize();
         ui.setViewport(size[0], size[1]);
         ui.rebuild(
-                MenuPhase.HUB, runtime.menuOrbColors(), runtime.matchDraftTactician());
+                MenuPhase.HUB,
+                runtime.menuOrbColors(),
+                runtime.matchDraftTactician(),
+                null,
+                null);
     }
 
     @Override
