@@ -374,19 +374,29 @@ Checked with headless `TraceCore` on `8×8` (2026-11-21):
 
 ---
 
-## Part 6 — Founder smoke checklist (manual — V8)
+## Part 6 — Founder smoke checklist (manual — V8 desktop)
 
-Not a CI gate. Run after docs/UI cutover to confirm Mode 2 reads as ports + inventory + Verify.
+Not a CI gate. **Phone / touch Done** is [`docs/m1-founder-android-smoke.md`](docs/m1-founder-android-smoke.md) (M1–M3 on debug APK). This section is **headed desktop** regression after docs/UI cutover.
 
 ```bash
 export WORLDSMITHS_ENGINE_ROOT=/path/to/worldsmiths   # if not ../worldsmiths
 ./gradlew :desktop:run
 ```
 
-1. **Mirrors-only W1:** Loads `levels/w1/01.json`. Place `/` or `\` from the tray onto empty cells; tap a filled player cell to return a mirror. Remaining mirrors count down; Verify stays disabled until remaining is 0.
+1. **Hub → World Select:** From Hub, open **Puzzle** → pick any **`01`–`05`** (not only auto `01`). Place `/` or `\` from the tray onto empty cells; tap a filled player cell to return a mirror. Remaining mirrors count down; **Verify** button and **Enter** / **V** stay disabled until remaining is 0.
 2. **Goal pads:** Each packaged goal shows a persistent **entry-white** pad and an **exit-colored** pad (W1 exits stay white / mask `0`).
-3. **Test Fire:** Tap a border port — sticky beam traces the merged board (no Ghost layer).
-4. **Verify:** With budget spent, press **Enter** or **V** — OK on a correct W1 solve; leftover inventory refuses Verify.
+3. **Test Fire:** Tap a border port — sticky beam traces the merged board (no Ghost layer; not PvP **Fire**).
+4. **Verify:** With budget spent, tap **Verify** or press **Enter** / **V** — OK on a correct W1 solve; leftover inventory refuses Verify.
 5. **Lock mark (when present):** On any level (or fixture) with `fixedPieces`, fixed cells render recessed with a **lock** mark and refuse place/remove; player remaining budget ignores fixed pieces.
 
 Done when steps 1–4 succeed on packaged W1; step 5 when a fixedPieces level/fixture is available to open.
+
+### Part 6b — M1 Android (founder)
+
+Use **`docs/m1-founder-android-smoke.md`** on a portrait device or emulator. Summaries:
+
+- **M1:** Hub → Puzzle → level `03` → place → port Test Fire → tap Verify.
+- **M2:** Hub → PvP → Novice → Start → on-screen Ready / Fire / Guess only; firer must not show opponent path.
+- **M3:** Settings prefs survive cold start; letterbox gutter taps do nothing.
+
+Automated `:game:test` Fake matrix validates logic; it is **not** a substitute for this device pass. CI **`android-debug-packaging`** green ≠ phones Done.
