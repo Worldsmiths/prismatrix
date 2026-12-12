@@ -63,13 +63,15 @@ worldsmiths {
         }
         android {
             title.set("Prismatrix")
-            width.set(800)
-            height.set(600)
+            width.set(360)
+            height.set(640)
+            orientationLandscape.set(false)
         }
         ios {
             title.set("Prismatrix")
-            width.set(800)
-            height.set(600)
+            width.set(360)
+            height.set(640)
+            orientationLandscape.set(false)
         }
     }
 }

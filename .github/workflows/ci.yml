@@ -12,8 +12,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Pin: Thin3D P1 + UiKit engine-ui-slice (E1+E2)
-  WORLDSMITHS_ENGINE_REF: b9af0620846f050c4e24c9c70b55e27598db7f72
+  # Pin: Thin3D P1 + UiKit engine-ui-slice (E1+E2) + mobile orientation DSL (T6)
+  WORLDSMITHS_ENGINE_REF: f070442370c4dd9972b3611d95db6e68daf72f42
   WORLDSMITHS_ENGINE_ROOT: ${{ github.workspace }}/engine
 
 jobs:
@@ -48,3 +48,78 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :desktop:compileJava :game:test --no-daemon
+
+  android-debug-packaging:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Prismatrix
+        uses: actions/checkout@v7
+        with:
+          path: game
+
+      - name: Checkout Worldsmiths engine (pinned SHA)
+        uses: actions/checkout@v7
+        with:
+          repository: Worldsmiths/worldsmiths
+          ref: ${{ env.WORLDSMITHS_ENGINE_REF }}
+          path: engine
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+
+      - name: Ensure Android debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in "$HOME/.android" "$HOME/.config/.android"; do
+            mkdir -p "$dir"
+            ks="$dir/debug.keystore"
+            if [ ! -f "$ks" ]; then
+              keytool -genkeypair \
+                -keystore "$ks" \
+                -storepass android -keypass android \
+                -alias androiddebugkey \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          done
+
+      - name: Assemble Android debug APK (packaging lane)
+        id: assemble_debug
+        working-directory: game
+        run: |
+          chmod +x gradlew
+          ./gradlew :android:assembleDebug --no-daemon
+
+      - name: Assert ws-ship-marker in APK
+        shell: bash
+        run: bash game/ci/ws-assert-android-apk.sh game
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prismatrix-android-debug-apk
+          retention-days: 14
+          path: game/.worldsmiths/gen/android/build/outputs/apk/debug/*.apk
+
+      - name: Packaging lane summary (not phone play Done)
+        if: always()
+        shell: bash
+        run: |
+          mark() { if [[ "$1" == "success" ]]; then echo "pass"; else echo "**fail**"; fi; }
+          {
+            echo "### android-debug-packaging"
+            echo ""
+            echo "Uploads a debug APK after \`:android:assembleDebug\`. This gate is **not** phone play Done."
+            echo ""
+            echo "| Step | Result |"
+            echo "| --- | --- |"
+            echo "| assembleDebug | $(mark "${{ steps.assemble_debug.outcome }}") |"
+          } >> "$GITHUB_STEP_SUMMARY"
