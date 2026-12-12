@@ -25,7 +25,9 @@ Enforce locally with `ci/assert-bar-c.sh`; CI runs the same gate on every push/P
 
 ## CI shape
 
-CI stays **Bar C** + `:desktop:compileJava` + `:game:test`. There is **no** headed `:desktop:run` in CI.
+CI runs **Bar C** + `:desktop:compileJava` + `:game:test`, plus a separate **`android-debug-packaging`** job that runs `:android:assembleDebug` and uploads a debug APK (with `ws-ship-marker.txt` asserted). There is **no** headed `:desktop:run` in CI.
+
+A green Android packaging job is **not** phone play Done — founder smoke on device/emulator (see migration checklist / playbook) is still required for touch play sign-off.
 
 ## Requirements
 
