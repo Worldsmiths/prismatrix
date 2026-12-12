@@ -13,7 +13,7 @@ concurrency:
 
 env:
   # Pin: Thin3D P1 + UiKit engine-ui-slice (E1+E2) + mobile orientation DSL (T6)
-  WORLDSMITHS_ENGINE_REF: 0f9958aa0b1f92a48e128935ee254c246b6df79e
+  WORLDSMITHS_ENGINE_REF: f070442370c4dd9972b3611d95db6e68daf72f42
   WORLDSMITHS_ENGINE_ROOT: ${{ github.workspace }}/engine
 
 jobs:
