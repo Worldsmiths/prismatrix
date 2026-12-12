@@ -11,6 +11,7 @@ import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.prismatrix.menu.AppSettings;
 import io.github.worldsmiths.prismatrix.menu.MatchSettings;
+import io.github.worldsmiths.prismatrix.pvp.PvpChromeUi;
 import io.github.worldsmiths.prismatrix.menu.MenuHub;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.WorldSelect;
@@ -639,6 +640,15 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_NOVICE, 48f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_TACTICIAN, 72f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_COLORS, 48f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.HUD_STATUS_PLACEHOLDER, 120f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_READY, 48f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FIRE, 32f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_GUESS, 40f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_1, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_3, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FORWARD, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_BACK, 16f);
     }
 
     private static void tapMenuButton(FakeInput input, PrismatrixGame game, String leafId) {

@@ -17,4 +17,7 @@ public interface SceneController {
 
     /** When {@code true}, {@link PrismatrixGame} polls {@code UiActions} / {@code UiPointers}. */
     boolean pollsMenuUi();
+
+    /** UiKit overlay pass at graphics size (menus or play chrome). */
+    default void renderOverlay(SceneRuntime runtime) {}
 }

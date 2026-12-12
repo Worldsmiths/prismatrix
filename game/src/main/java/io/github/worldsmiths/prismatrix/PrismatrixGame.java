@@ -6,9 +6,7 @@ import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.core.Scene;
 import io.github.worldsmiths.core.WorldsmithsGame;
-import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
-import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.MenuUiController;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
@@ -234,21 +232,10 @@ public final class PrismatrixGame implements WorldsmithsGame {
 
     @Override
     public void renderOverlay() {
-        if (services == null || active == null || font == null) {
+        if (services == null || active == null || runtime == null) {
             return;
         }
-        if (active == PuzzleSceneController.instance()) {
-            PuzzleSceneController.instance().renderOverlay(runtime);
-            return;
-        }
-        if (!active.pollsMenuUi() || menuUi == null) {
-            return;
-        }
-        int[] size = screenSize();
-        UiKit kit = services.uiKit();
-        kit.setViewport(size[0], size[1], Insets.ZERO, 1f);
-        kit.layout();
-        kit.draw(services.draw2d(), font);
+        active.renderOverlay(runtime);
     }
 
     @Override

@@ -78,6 +78,7 @@ public final class PuzzleSceneController implements SceneController {
         presentation.render(size[0], size[1]);
     }
 
+    @Override
     public void renderOverlay(SceneRuntime runtime) {
         if (presentation == null || runtime.font() == null) {
             return;
