@@ -46,6 +46,7 @@ public final class PrismatrixGame implements WorldsmithsGame {
     private OrbColorPalette.Id menuOrbColors = OrbColorPalette.Id.RED_YELLOW_BLUE;
     private boolean matchDraftTactician;
     private boolean lastPvpTactician;
+    private String selectedLevelPath = FIRST_LEVEL_PATH;
 
     private boolean oneKeyWasDown;
     private boolean twoKeyWasDown;
@@ -111,6 +112,24 @@ public final class PrismatrixGame implements WorldsmithsGame {
 
     public MenuUiController menuUi() {
         return menuUi;
+    }
+
+    public String selectedLevelPath() {
+        return selectedLevelPath;
+    }
+
+    public void setSelectedLevelPath(String path) {
+        if (path == null || path.isEmpty()) {
+            throw new IllegalArgumentException("path");
+        }
+        selectedLevelPath = path;
+    }
+
+    UiBounds puzzleChromeButtonBounds(String leafId) {
+        if (active != PuzzleSceneController.instance()) {
+            throw new IllegalStateException("not in puzzle scene");
+        }
+        return PuzzleSceneController.instance().chromeButtonBounds(leafId);
     }
 
     UiBounds menuButtonBounds(String leafId) {
@@ -215,10 +234,14 @@ public final class PrismatrixGame implements WorldsmithsGame {
 
     @Override
     public void renderOverlay() {
-        if (services == null || active == null || !active.pollsMenuUi()) {
+        if (services == null || active == null || font == null) {
             return;
         }
-        if (menuUi == null || font == null) {
+        if (active == PuzzleSceneController.instance()) {
+            PuzzleSceneController.instance().renderOverlay(runtime);
+            return;
+        }
+        if (!active.pollsMenuUi() || menuUi == null) {
             return;
         }
         int[] size = screenSize();

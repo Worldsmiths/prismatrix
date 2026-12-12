@@ -148,7 +148,9 @@ public final class MenuUiController {
     }
 
     private void rememberWorld(WorldSelect.WorldLeaves leaves) {
-        buttonsById.put(leaves.world1.id(), leaves.world1);
+        for (int i = 1; i <= 5; i++) {
+            buttonsById.put(leaves.levelButton(i).id(), leaves.levelButton(i));
+        }
         buttonsById.put(leaves.back.id(), leaves.back);
     }
 

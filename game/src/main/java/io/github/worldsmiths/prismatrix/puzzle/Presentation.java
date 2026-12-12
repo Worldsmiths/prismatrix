@@ -1,10 +1,9 @@
 package io.github.worldsmiths.prismatrix.puzzle;
 
-import io.github.worldsmiths.core.Draw2D;
-import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.core.d3.D3;
+import io.github.worldsmiths.core.ui.UiHit;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
@@ -13,13 +12,14 @@ import io.github.worldsmiths.prismatrix.optics.TraceCore;
 import io.github.worldsmiths.prismatrix.optics.TraceResult;
 
 /**
- * Pitched presentation facade: {@link BoardView} (D3) + {@link ChromeOverlay} (Draw2D/Font).
- * Direct placement on the live merged board, sticky Test Fire, and Enter/V Verify.
+ * Pitched presentation facade: {@link BoardView} (D3 world pass) + {@link PuzzleChrome} (UiKit
+ * overlay). Direct placement on the live merged board, sticky Test Fire, Enter/V/tap Verify.
  */
 public final class Presentation {
 
     private final PuzzleMode puzzle;
     private final BoardView boardView;
+    private final PuzzleUiController chrome;
 
     private PieceType selected;
     private VerifyResult lastVerify;
@@ -27,19 +27,37 @@ public final class Presentation {
     private Port activeTestFirePort;
     private boolean verifyKeyWasDown;
 
-    public Presentation(PuzzleMode puzzle, D3 d3) {
+    public Presentation(PuzzleMode puzzle, D3 d3, PuzzleUiController chrome) {
         if (puzzle == null) {
             throw new IllegalArgumentException("puzzle must not be null");
         }
         if (d3 == null) {
             throw new IllegalArgumentException("d3 must not be null");
         }
+        if (chrome == null) {
+            throw new IllegalArgumentException("chrome must not be null");
+        }
         this.puzzle = puzzle;
         this.boardView = new BoardView(d3, puzzle.gridSize());
+        this.chrome = chrome;
         OrbColorPalette.Id paletteId = puzzle.level().orbColors();
         if (paletteId != null) {
             boardView.setColorPalette(OrbColorPalette.of(paletteId));
         }
+    }
+
+    public PuzzleUiController chromeUi() {
+        return chrome;
+    }
+
+    public void syncChrome(int screenWidth, int screenHeight) {
+        chrome.rebuild(
+                puzzle,
+                selected,
+                lastVerify,
+                boardView.colorPalette(),
+                screenWidth,
+                screenHeight);
     }
 
     public void update(Input input, int screenWidth, int screenHeight) {
@@ -50,25 +68,17 @@ public final class Presentation {
         if (input.justTouched()) {
             onTap(input.getX(), input.getY(), screenWidth, screenHeight);
         }
-        handleKeys(input);
+        handleKeys(input, screenWidth, screenHeight);
     }
 
-    public void render(Draw2D draw2d, Font font, int screenWidth, int screenHeight) {
+    public void render(int screenWidth, int screenHeight) {
         boardView.ensureSized(screenWidth, screenHeight);
         boardView.render(puzzle, activeTestFirePort);
-        ChromeOverlay.render(
-                draw2d,
-                font,
-                screenWidth,
-                screenHeight,
-                selected,
-                puzzle,
-                lastVerify,
-                boardView.colorPalette());
     }
 
     public void dispose() {
         boardView.dispose();
+        chrome.clear();
     }
 
     /** Active orb / beam palette (from level {@code orbColors}, or BoardView default). */
@@ -76,56 +86,78 @@ public final class Presentation {
         return boardView.colorPalette();
     }
 
-    /** Last Verify outcome from keyboard, or {@code null} if Verify has not run. */
+    /** Last Verify outcome from keyboard or tap, or {@code null} if Verify has not run. */
     public VerifyResult lastVerifyResult() {
         return lastVerify;
     }
 
-    private void handleKeys(Input input) {
+    private void handleKeys(Input input, int screenWidth, int screenHeight) {
         boolean verifyDown = input.isKeyDown(Key.ENTER) || input.isKeyDown(Key.V);
         if (verifyDown && !verifyKeyWasDown && puzzle.canVerify()) {
-            lastVerify = puzzle.verify();
+            runVerify(screenWidth, screenHeight);
         }
         verifyKeyWasDown = verifyDown;
     }
 
+    private void runVerify(int screenWidth, int screenHeight) {
+        lastVerify = puzzle.verify();
+        syncChrome(screenWidth, screenHeight);
+    }
+
     private void onTap(int inputX, int inputY, int screenWidth, int screenHeight) {
-        ChromeOverlay.ChromeHit chrome =
-                ChromeOverlay.hitTest(inputX, inputY, screenWidth, screenHeight, puzzle);
-        switch (chrome) {
-            case TRAY_FORWARD:
-                selected = PieceType.FORWARD;
+        UiHit hit = chrome.hit(inputX, inputY);
+        if (hit != null && hit.activated() && hit.id() != null) {
+            if (dispatchChrome(hit.id(), screenWidth, screenHeight)) {
                 return;
-            case TRAY_BACK:
-                selected = PieceType.BACK;
-                return;
-            case TRAY_ORB_1:
-                selected = PieceType.ORB_1;
-                return;
-            case TRAY_ORB_2:
-                selected = PieceType.ORB_2;
-                return;
-            case TRAY_ORB_3:
-                selected = PieceType.ORB_3;
-                return;
-            case NONE:
-            default:
-                break;
+            }
         }
 
-        BoardView.Pick hit = boardView.pick(inputX, inputY);
-        if (hit.port() != null) {
-            testFire(hit.port());
+        BoardView.Pick pick = boardView.pick(inputX, inputY);
+        if (pick.port() != null) {
+            testFire(pick.port(), screenWidth, screenHeight);
             return;
         }
-        Cell cell = hit.cell();
+        Cell cell = pick.cell();
         if (cell == null) {
             return;
         }
-        placeOrRemove(cell.x(), cell.y());
+        placeOrRemove(cell.x(), cell.y(), screenWidth, screenHeight);
     }
 
-    private void placeOrRemove(int x, int y) {
+    private boolean dispatchChrome(String id, int screenWidth, int screenHeight) {
+        switch (PuzzleChrome.actionForId(id)) {
+            case SELECT_FORWARD:
+                selected = PieceType.FORWARD;
+                syncChrome(screenWidth, screenHeight);
+                return true;
+            case SELECT_BACK:
+                selected = PieceType.BACK;
+                syncChrome(screenWidth, screenHeight);
+                return true;
+            case SELECT_ORB_1:
+                selected = PieceType.ORB_1;
+                syncChrome(screenWidth, screenHeight);
+                return true;
+            case SELECT_ORB_2:
+                selected = PieceType.ORB_2;
+                syncChrome(screenWidth, screenHeight);
+                return true;
+            case SELECT_ORB_3:
+                selected = PieceType.ORB_3;
+                syncChrome(screenWidth, screenHeight);
+                return true;
+            case VERIFY:
+                if (puzzle.canVerify()) {
+                    runVerify(screenWidth, screenHeight);
+                }
+                return true;
+            case NONE:
+            default:
+                return false;
+        }
+    }
+
+    private void placeOrRemove(int x, int y, int screenWidth, int screenHeight) {
         if (puzzle.isFixed(x, y)) {
             return;
         }
@@ -134,6 +166,7 @@ public final class Presentation {
             if (puzzle.remove(x, y)) {
                 lastVerify = null;
                 refreshActiveTestFire();
+                syncChrome(screenWidth, screenHeight);
             }
             return;
         }
@@ -142,13 +175,15 @@ public final class Presentation {
             if (result == PlaceResult.OK) {
                 lastVerify = null;
                 refreshActiveTestFire();
+                syncChrome(screenWidth, screenHeight);
             }
         }
     }
 
-    private void testFire(Port port) {
+    private void testFire(Port port, int screenWidth, int screenHeight) {
         activeTestFirePort = port;
         refreshActiveTestFire();
+        syncChrome(screenWidth, screenHeight);
     }
 
     /** Re-traces the sticky Test Fire port on the merged board. */

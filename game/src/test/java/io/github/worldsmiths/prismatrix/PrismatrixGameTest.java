@@ -202,21 +202,22 @@ class PrismatrixGameTest {
     }
 
     @Test
-    void pointerOnWorld1EntersPuzzle() {
+    void pointerOnWorldLevel01EntersPuzzle() {
         FakeEngineServices services = bootServices(true);
         PrismatrixGame game = new PrismatrixGame();
         game.create(services);
 
         game.goToMenuPhase(MenuPhase.WORLD_SELECT);
-        tapMenuButton(services.input(), game, WorldSelect.ID_WORLD_1);
+        tapMenuButton(services.input(), game, WorldSelect.levelId(1));
 
         assertEquals(PrismatrixGame.PlayMode.PUZZLE, game.playMode());
+        assertEquals("levels/w1/01.json", game.selectedLevelPath());
 
         game.dispose();
     }
 
     @Test
-    void focusActivateOnWorld1EntersPuzzle() {
+    void focusActivateOnWorldLevel01EntersPuzzle() {
         FakeEngineServices services = bootServices(true);
         PrismatrixGame game = new PrismatrixGame();
         game.create(services);
@@ -227,6 +228,25 @@ class PrismatrixGameTest {
         assertEquals(PrismatrixGame.PlayMode.PUZZLE, game.playMode());
 
         game.dispose();
+    }
+
+    @Test
+    void worldSelectLevels01Through05SetPackagedPaths() {
+        for (int level = 1; level <= 5; level++) {
+            FakeEngineServices services = bootServices(false);
+            String path = "levels/w1/" + String.format("%02d", level) + ".json";
+            services.files().putInternal(path, MINIMAL_LEVEL);
+            PrismatrixGame game = new PrismatrixGame();
+            game.create(services);
+
+            game.goToMenuPhase(MenuPhase.WORLD_SELECT);
+            tapMenuButton(services.input(), game, WorldSelect.levelId(level));
+
+            assertEquals(PrismatrixGame.PlayMode.PUZZLE, game.playMode());
+            assertEquals(path, game.selectedLevelPath());
+
+            game.dispose();
+        }
     }
 
     @Test
@@ -252,7 +272,9 @@ class PrismatrixGameTest {
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.WORLD_SELECT);
-        pressKey(input, game, Key.TAB);
+        for (int i = 0; i < 5; i++) {
+            pressKey(input, game, Key.TAB);
+        }
         pressKey(input, game, Key.ENTER);
 
         assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
@@ -607,8 +629,10 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(MenuHub.LABEL_PVP, 32f);
         uiKit.seedMeasureAdvance(MenuHub.LABEL_SETTINGS, 64f);
         uiKit.seedMeasureAdvance(WorldSelect.TITLE_TEXT, 96f);
-        uiKit.seedMeasureAdvance(WorldSelect.LABEL_WORLD_1, 56f);
         uiKit.seedMeasureAdvance(WorldSelect.LABEL_BACK, 40f);
+        for (int i = 1; i <= 5; i++) {
+            uiKit.seedMeasureAdvance(WorldSelect.levelLabel(i), 32f);
+        }
         uiKit.seedMeasureAdvance(AppSettings.COMING_SOON_TEXT, 88f);
         uiKit.seedMeasureAdvance(MatchSettings.TITLE_TEXT, 112f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_START, 40f);
