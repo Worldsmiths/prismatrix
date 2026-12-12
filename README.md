@@ -11,9 +11,9 @@ export WORLDSMITHS_ENGINE_ROOT=/path/to/worldsmiths   # if not ../worldsmiths
 
 Hub → **Puzzle** → **World Select** → pick levels **`01`–`05`**. Tap tray `/` or `\` then an empty cell to place; tap a filled player cell to return a mirror; tap a border port for sticky **Test Fire** on the merged board; tap **Verify** or press **Enter** / **V** when remaining mirrors (and orbs, if any) are 0.
 
-## Thin3D P1 (M3)
+## Phone play stack (M1)
 
-Pitched puzzle / PvP board views consume Thin3D **P1** (ortho + pick-ray + emissive + TRS). CI pins a Worldsmiths SHA for P1 plus UiKit **E1+E2** (`WORLDSMITHS_ENGINE_REF` in `.github/workflows/ci.yml`). The temporary P1 name fence used before that pin is gone; game sources may call those APIs.
+Puzzle and PvP boards render in a **world pass** via engine **`d3()`** (pitched ortho camera, pick-ray, emissive geometry, instance TRS). **Menus and play chrome** use **UiKit** on the **overlay** pass at full **graphics** size. **`scenes()`** owns hub / world select / match settings / app settings / play hops. Board input and the world camera use **FIT** logical portrait **360×640** (`PlayMetrics`). CI pins a Worldsmiths SHA (`WORLDSMITHS_ENGINE_REF` in `.github/workflows/ci.yml`). Bar C rules below are unchanged.
 
 ## Bar C
 

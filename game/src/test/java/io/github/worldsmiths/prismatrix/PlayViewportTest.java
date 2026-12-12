@@ -30,7 +30,6 @@ import io.github.worldsmiths.prismatrix.puzzle.PuzzleUiController;
 import io.github.worldsmiths.prismatrix.scenes.PuzzleSceneController;
 import java.util.Collections;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -57,7 +56,7 @@ class PlayViewportTest {
     }
 
     @ParameterizedTest(name = "window {0}x{1}")
-    @MethodSource("phoneWindows")
+    @MethodSource("letterboxGutterWindows")
     void letterboxGutterTapDoesNotPlace(int windowW, int windowH) {
         FakeEngineServices services = bootFit(windowW, windowH);
         PuzzleMode puzzle = openBudget1();
@@ -66,10 +65,12 @@ class PlayViewportTest {
         FakeD3 d3 = services.d3();
 
         tapChrome(input, presentation, services, PuzzleChrome.ID_TRAY_FORWARD);
-        float gutterX = gutterWindowX(services, windowW);
-        Assumptions.assumeTrue(gutterX >= 0f, "no letterbox gutter at this window size");
+        int[] gutter = gutterTapPoint(services, windowW, windowH);
+        assertNotNull(
+                gutter,
+                "FIT 360x640 logical must letterbox at " + windowW + "x" + windowH);
         d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(0), BoardPlane.cellCenterZ(0)));
-        tap(input, presentation, services, (int) gutterX, windowH / 2);
+        tap(input, presentation, services, gutter[0], gutter[1]);
 
         assertNull(puzzle.pieceAt(0, 0));
     }
@@ -100,18 +101,44 @@ class PlayViewportTest {
         return Stream.of(Arguments.of(360, 640), Arguments.of(1280, 720));
     }
 
-    private static float gutterWindowX(FakeEngineServices services, int windowW) {
+    /** Windows that letterbox against FIT logical 360×640 (not the design-sized window). */
+    static Stream<Arguments> letterboxGutterWindows() {
+        return Stream.of(
+                Arguments.of(400, 640),
+                Arguments.of(360, 800),
+                Arguments.of(1280, 720));
+    }
+
+    /**
+     * Midpoint of a horizontal or vertical letterbox gutter in window coords, or {@code null} if
+     * the window equals the unscaled logical rect (no gutter).
+     */
+    private static int[] gutterTapPoint(FakeEngineServices services, int windowW, int windowH) {
         if (services.viewport().scaleMode() != ScaleMode.FIT) {
-            return -1f;
+            return null;
         }
         PresentRect present = services.viewport().presentRect();
         if (present.x > 0) {
-            return present.x * 0.5f;
+            return new int[] {(int) (present.x * 0.5f), windowH / 2};
         }
         if (present.x + present.width < windowW) {
-            return present.x + present.width + (windowW - present.x - present.width) * 0.5f;
+            float mid =
+                    present.x
+                            + present.width
+                            + (windowW - present.x - present.width) * 0.5f;
+            return new int[] {(int) mid, windowH / 2};
         }
-        return -1f;
+        if (present.y > 0) {
+            return new int[] {windowW / 2, (int) (present.y * 0.5f)};
+        }
+        if (present.y + present.height < windowH) {
+            float mid =
+                    present.y
+                            + present.height
+                            + (windowH - present.y - present.height) * 0.5f;
+            return new int[] {windowW / 2, (int) mid};
+        }
+        return null;
     }
 
     private static FakeEngineServices bootFit(int windowW, int windowH) {

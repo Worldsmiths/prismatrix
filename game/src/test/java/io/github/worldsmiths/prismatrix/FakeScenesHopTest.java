@@ -52,6 +52,14 @@ class FakeScenesHopTest {
         FakeInput input = services.input();
         FakeScenes scenes = services.scenes();
 
+        tapMenu(game, input, MenuHub.ID_SETTINGS);
+        assertEquals(SceneNames.APP_SETTINGS, scenes.current().name);
+        assertTrue(
+                containsSwitch(scenes.commands(), SceneNames.APP_SETTINGS),
+                "expected SWITCH app-settings");
+        pressEscape(input, game);
+        assertEquals(SceneNames.HUB, scenes.current().name);
+
         tapMenu(game, input, MenuHub.ID_PUZZLE);
         assertEquals(SceneNames.WORLD_SELECT, scenes.current().name);
 
