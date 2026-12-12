@@ -51,8 +51,8 @@ public final class PuzzleSceneController implements SceneController {
         PuzzleUiController chrome =
                 new PuzzleUiController(runtime.services().uiKit(), runtime.font());
         presentation = new Presentation(puzzle, runtime.services().d3(), chrome);
-        int[] size = runtime.screenSize();
-        presentation.syncChrome(size[0], size[1]);
+        int[] overlay = runtime.overlaySize();
+        presentation.syncChrome(overlay[0], overlay[1]);
     }
 
     @Override
@@ -65,8 +65,15 @@ public final class PuzzleSceneController implements SceneController {
         if (presentation == null) {
             return;
         }
-        int[] size = runtime.screenSize();
-        presentation.update(runtime.services().input(), size[0], size[1]);
+        int[] logical = runtime.screenSize();
+        int[] overlay = runtime.overlaySize();
+        presentation.update(
+                runtime.services().input(),
+                logical[0],
+                logical[1],
+                overlay[0],
+                overlay[1],
+                runtime.services().viewport());
     }
 
     @Override
@@ -74,8 +81,8 @@ public final class PuzzleSceneController implements SceneController {
         if (presentation == null) {
             return;
         }
-        int[] size = runtime.screenSize();
-        presentation.render(size[0], size[1]);
+        int[] logical = runtime.screenSize();
+        presentation.render(logical[0], logical[1]);
     }
 
     @Override
@@ -86,6 +93,20 @@ public final class PuzzleSceneController implements SceneController {
         Draw2D draw2d = runtime.services().draw2d();
         Font font = runtime.font();
         presentation.chromeUi().draw(draw2d, font);
+    }
+
+    public int overlayViewportWidthForTest() {
+        if (presentation == null) {
+            return -1;
+        }
+        return presentation.chromeUi().overlayViewportWidthForTest();
+    }
+
+    public int overlayViewportHeightForTest() {
+        if (presentation == null) {
+            return -1;
+        }
+        return presentation.chromeUi().overlayViewportHeightForTest();
     }
 
     private void disposePlay() {

@@ -6,6 +6,7 @@ import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.core.d3.D3;
 import io.github.worldsmiths.core.ui.UiHit;
+import io.github.worldsmiths.core.viewport.Viewport;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
@@ -200,7 +201,7 @@ public final class PvpPresentation {
      * Pointer path after overlay / AI gates: UiKit verbs first, then board pick. Call from scene
      * after {@link #tick(Input, int, int)}.
      */
-    public void pollChromeAndBoard(Input input, int screenWidth, int screenHeight) {
+    public void pollChromeAndBoard(Input input, Viewport viewport) {
         if (input == null) {
             return;
         }
@@ -215,7 +216,7 @@ public final class PvpPresentation {
             }
         }
         if (input.justTouched()) {
-            onBoardTap(input.getX(), input.getY(), screenWidth, screenHeight);
+            onBoardTap(input.getX(), input.getY(), viewport);
         }
     }
 
@@ -268,9 +269,10 @@ public final class PvpPresentation {
         return result;
     }
 
-    public void update(Input input, int screenWidth, int screenHeight) {
-        tick(input, screenWidth, screenHeight);
-        pollChromeAndBoard(input, screenWidth, screenHeight);
+    public void update(
+            Input input, int logicalWidth, int logicalHeight, Viewport viewport) {
+        tick(input, logicalWidth, logicalHeight);
+        pollChromeAndBoard(input, viewport);
     }
 
     public void render(Draw2D draw2d, Font font, int screenWidth, int screenHeight) {
@@ -470,9 +472,9 @@ public final class PvpPresentation {
         }
     }
 
-    private void onBoardTap(int inputX, int inputY, int screenWidth, int screenHeight) {
+    private void onBoardTap(float windowX, float windowY, Viewport viewport) {
         if (uiPhase == UiPhase.SETUP) {
-            BoardView.Pick hit = boardView.pick(inputX, inputY);
+            BoardView.Pick hit = boardView.pickFromWindow(viewport, windowX, windowY);
             if (hit.port() != null) {
                 practicePort(hit.port());
                 return;
@@ -488,7 +490,7 @@ public final class PvpPresentation {
         if (uiPhase != UiPhase.OWN_TURN) {
             return;
         }
-        BoardView.Pick hit = boardView.pick(inputX, inputY);
+        BoardView.Pick hit = boardView.pickFromWindow(viewport, windowX, windowY);
         if (hit.port() != null) {
             practicePort(hit.port());
             return;

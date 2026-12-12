@@ -6,6 +6,7 @@ import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.core.Scene;
 import io.github.worldsmiths.core.WorldsmithsGame;
+import io.github.worldsmiths.core.viewport.Viewport;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.MenuUiController;
@@ -182,16 +183,39 @@ public final class PrismatrixGame implements WorldsmithsGame {
         active.onEnter(runtime);
     }
 
+    /** FIT logical world pass size (board / D3 ortho). */
     public int[] screenSize() {
+        Viewport viewport = services.viewport();
+        int w = viewport.logicalWidth();
+        int h = viewport.logicalHeight();
+        if (w <= 0) {
+            w = PlayMetrics.LOGICAL_WIDTH;
+        }
+        if (h <= 0) {
+            h = PlayMetrics.LOGICAL_HEIGHT;
+        }
+        return new int[] {w, h};
+    }
+
+    /** Graphics / window size for sharp UiKit overlay. */
+    public int[] overlaySize() {
         int w = services.graphics().getWidth();
         int h = services.graphics().getHeight();
         if (w <= 0) {
-            w = 800;
+            w = PlayMetrics.LOGICAL_WIDTH;
         }
         if (h <= 0) {
-            h = 600;
+            h = PlayMetrics.LOGICAL_HEIGHT;
         }
         return new int[] {w, h};
+    }
+
+    void syncViewportFromGraphics() {
+        int w = services.graphics().getWidth();
+        int h = services.graphics().getHeight();
+        if (w > 0 && h > 0) {
+            services.viewport().onWindowResize(w, h);
+        }
     }
 
     @Override
@@ -201,6 +225,8 @@ public final class PrismatrixGame implements WorldsmithsGame {
         }
         this.services = services;
         services.graphics().setTitle("Prismatrix");
+        PlayMetrics.configurePhoneViewport(services.viewport());
+        syncViewportFromGraphics();
         font = services.ui().createFont(HUD_FONT);
         menuUi = new MenuUiController(services.uiKit(), font);
         runtime = new SceneRuntime(this, services, font);
@@ -220,6 +246,14 @@ public final class PrismatrixGame implements WorldsmithsGame {
         } else if (sceneAtFrameStart == active) {
             active.update(runtime, delta);
         }
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        if (services == null || width <= 0 || height <= 0) {
+            return;
+        }
+        services.viewport().onWindowResize(width, height);
     }
 
     @Override

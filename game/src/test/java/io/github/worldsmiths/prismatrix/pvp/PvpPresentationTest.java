@@ -58,7 +58,7 @@ class PvpPresentationTest {
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, scripted, d3, new Random(1));
 
-        presentation.update(services.input(), 800, 600);
+        presentation.update(services.input(), 800, 600, services.viewport());
         presentation.render(services.draw2d(), null, 800, 600);
         assertTrue(
                 containsKind(d3.commands(), FakeD3.Command.Kind.CREATE_BOX_EMISSIVE),
@@ -102,7 +102,7 @@ class PvpPresentationTest {
         PvpPresentation presentation =
                 new PvpPresentation(kernel, SeatId.A, SeatId.B, idle, d3, new Random(1));
 
-        presentation.update(services.input(), 800, 600);
+        presentation.update(services.input(), 800, 600, services.viewport());
         presentation.render(services.draw2d(), null, 800, 600);
         d3.clear();
 
@@ -145,7 +145,7 @@ class PvpPresentationTest {
         PvpPresentation presentation =
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, counting, services.d3(), new Random(1));
-        presentation.update(services.input(), 800, 600);
+        presentation.update(services.input(), 800, 600, services.viewport());
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN);
 
         presentation.practicePort(entry);
@@ -175,7 +175,7 @@ class PvpPresentationTest {
                 };
         PvpPresentation presentation =
                 new PvpPresentation(kernel, SeatId.A, SeatId.B, idle, d3, new Random(1));
-        presentation.update(services.input(), 800, 600);
+        presentation.update(services.input(), 800, 600, services.viewport());
         assertTrue(presentation.fireAsHuman(entry).accepted());
         d3.clear();
         presentation.render(services.draw2d(), null, 800, 600);
@@ -216,13 +216,13 @@ class PvpPresentationTest {
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, scripted, services.d3(), new Random(1));
 
-        presentation.update(services.input(), 800, 600);
+        presentation.update(services.input(), 800, 600, services.viewport());
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE);
 
         FakeInput input = services.input();
         input.setJustTouched(true);
         input.setPointer(400, 300);
-        presentation.update(input, 800, 600);
+        presentation.update(input, 800, 600, services.viewport());
 
         assertTrue(
                 presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN,
@@ -253,9 +253,9 @@ class PvpPresentationTest {
         PvpPresentation presentation =
                 new PvpPresentation(kernel, SeatId.A, SeatId.B, counting, d3, new Random(1));
 
-        presentation.update(services.input(), 800, 600);
+        presentation.update(services.input(), 800, 600, services.viewport());
         assertTrue(presentation.fireAsHuman(entry).accepted());
-        presentation.update(services.input(), 800, 600);
+        presentation.update(services.input(), 800, 600, services.viewport());
 
         assertTrue(
                 presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT,
@@ -266,7 +266,7 @@ class PvpPresentationTest {
         FakeInput input = services.input();
         input.setJustTouched(true);
         input.setPointer(400, 300);
-        presentation.update(input, 800, 600);
+        presentation.update(input, 800, 600, services.viewport());
 
         assertTrue(decideCount[0] >= 1 || presentation.uiPhase() != PvpPresentation.UiPhase.FIRE_RESULT);
     }
@@ -304,7 +304,7 @@ class PvpPresentationTest {
         input.setJustTouched(true);
         input.setPointer(100, 100);
         int before = presentation.deductionBoard().remainingMirrors();
-        presentation.update(input, 800, 600);
+        presentation.update(input, 800, 600, services.viewport());
         // Placement during AI/incoming must not mutate deduction board.
         assertTrue(presentation.deductionBoard().remainingMirrors() == before
                 || presentation.inputLocked()

@@ -34,7 +34,7 @@ public final class AppSettingsSceneController extends MenuSceneController {
 
     @Override
     protected void rebuildMenu(SceneRuntime runtime, MenuUiController ui) {
-        int[] size = runtime.screenSize();
+        int[] size = runtime.overlaySize();
         ui.setViewport(size[0], size[1]);
         ui.rebuild(
                 MenuPhase.APP_SETTINGS,

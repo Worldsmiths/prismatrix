@@ -35,7 +35,7 @@ public final class PuzzleChrome {
     public static final String LABEL_TRAY_ORB_3 = "O3";
     public static final String LABEL_VERIFY = "Verify";
 
-    static final float MARGIN = 16f;
+    static final float MARGIN = io.github.worldsmiths.prismatrix.PlayMetrics.CHROME_MARGIN;
 
     private PuzzleChrome() {}
 

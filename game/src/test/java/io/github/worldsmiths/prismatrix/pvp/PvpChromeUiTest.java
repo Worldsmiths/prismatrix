@@ -33,6 +33,7 @@ class PvpChromeUiTest {
         uiKit = services.uiKit();
         seedPvpMeasures(uiKit);
         services.graphics().setSize(800, 600);
+        services.viewport().onWindowResize(800, 600);
         services.ui().putFont("fonts/hud.fnt");
         font = services.ui().createFont("fonts/hud.fnt");
         chrome = new PvpChromeController(uiKit, font);
@@ -86,7 +87,7 @@ class PvpChromeUiTest {
         PvpPresentation presentation =
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
-        presentation.update(services.input(), 800, 600);
+        presentation.update(services.input(), 800, 600, services.viewport());
         assertEquals(PvpPresentation.UiPhase.OWN_TURN, presentation.uiPhase());
 
         Port entry = Port.of(Port.Side.T, 0, 8);
@@ -110,7 +111,7 @@ class PvpChromeUiTest {
         PvpPresentation presentation =
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
-        presentation.update(services.input(), 800, 600);
+        presentation.update(services.input(), 800, 600, services.viewport());
         fillClassicDeduction(presentation);
         PvpChromeUi.Model guessModel = chromeModel(presentation, false, false, true);
         seedStatusLine(uiKit, guessModel);
@@ -128,10 +129,10 @@ class PvpChromeUiTest {
         UiBounds bounds = chrome.buttonBounds(leafId);
         FakeInput input = services.input();
         input.tap((int) bounds.centerX(), (int) bounds.centerY());
-        presentation.pollChromeAndBoard(input, 800, 600);
+        presentation.pollChromeAndBoard(input, services.viewport());
         input.beginFrame();
         input.release();
-        presentation.pollChromeAndBoard(input, 800, 600);
+        presentation.pollChromeAndBoard(input, services.viewport());
     }
 
     private static PvpChromeUi.Model chromeModel(

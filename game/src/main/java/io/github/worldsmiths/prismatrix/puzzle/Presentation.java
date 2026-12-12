@@ -4,6 +4,7 @@ import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.core.d3.D3;
 import io.github.worldsmiths.core.ui.UiHit;
+import io.github.worldsmiths.core.viewport.Viewport;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
@@ -60,19 +61,25 @@ public final class Presentation {
                 screenHeight);
     }
 
-    public void update(Input input, int screenWidth, int screenHeight) {
-        boardView.ensureSized(screenWidth, screenHeight);
+    public void update(
+            Input input,
+            int logicalWidth,
+            int logicalHeight,
+            int overlayWidth,
+            int overlayHeight,
+            Viewport viewport) {
+        boardView.ensureSized(logicalWidth, logicalHeight);
         if (input == null) {
             return;
         }
         if (input.justTouched()) {
-            onTap(input.getX(), input.getY(), screenWidth, screenHeight);
+            onTap(input.getX(), input.getY(), viewport, overlayWidth, overlayHeight);
         }
-        handleKeys(input, screenWidth, screenHeight);
+        handleKeys(input, overlayWidth, overlayHeight);
     }
 
-    public void render(int screenWidth, int screenHeight) {
-        boardView.ensureSized(screenWidth, screenHeight);
+    public void render(int logicalWidth, int logicalHeight) {
+        boardView.ensureSized(logicalWidth, logicalHeight);
         boardView.render(puzzle, activeTestFirePort);
     }
 
@@ -104,24 +111,29 @@ public final class Presentation {
         syncChrome(screenWidth, screenHeight);
     }
 
-    private void onTap(int inputX, int inputY, int screenWidth, int screenHeight) {
-        UiHit hit = chrome.hit(inputX, inputY);
+    private void onTap(
+            float windowX,
+            float windowY,
+            Viewport viewport,
+            int overlayWidth,
+            int overlayHeight) {
+        UiHit hit = chrome.hit(windowX, windowY);
         if (hit != null && hit.activated() && hit.id() != null) {
-            if (dispatchChrome(hit.id(), screenWidth, screenHeight)) {
+            if (dispatchChrome(hit.id(), overlayWidth, overlayHeight)) {
                 return;
             }
         }
 
-        BoardView.Pick pick = boardView.pick(inputX, inputY);
+        BoardView.Pick pick = boardView.pickFromWindow(viewport, windowX, windowY);
         if (pick.port() != null) {
-            testFire(pick.port(), screenWidth, screenHeight);
+            testFire(pick.port(), overlayWidth, overlayHeight);
             return;
         }
         Cell cell = pick.cell();
         if (cell == null) {
             return;
         }
-        placeOrRemove(cell.x(), cell.y(), screenWidth, screenHeight);
+        placeOrRemove(cell.x(), cell.y(), overlayWidth, overlayHeight);
     }
 
     private boolean dispatchChrome(String id, int screenWidth, int screenHeight) {

@@ -7,6 +7,7 @@ import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiHit;
 import io.github.worldsmiths.core.ui.UiKit;
+import io.github.worldsmiths.prismatrix.PlayMetrics;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
 import java.util.HashMap;
@@ -21,6 +22,8 @@ public final class PuzzleUiController {
     private int viewportWidth = 800;
     private int viewportHeight = 600;
     private Insets viewportInsets = Insets.ZERO;
+    private int lastOverlayViewportWidth = -1;
+    private int lastOverlayViewportHeight = -1;
 
     public PuzzleUiController(UiKit kit, Font measureFont) {
         if (kit == null) {
@@ -44,7 +47,6 @@ public final class PuzzleUiController {
         viewportHeight = height > 0 ? height : 600;
         buttonsById.clear();
         kit.clear();
-        kit.setViewport(viewportWidth, viewportHeight, Insets.ZERO, 1f);
         kit.bindMeasure(measureFont);
         if (kit instanceof io.github.worldsmiths.core.ui.FakeUiKit) {
             PuzzleChrome.seedFakeMeasures(
@@ -82,17 +84,35 @@ public final class PuzzleUiController {
         return button.bounds();
     }
 
+    public int overlayViewportWidthForTest() {
+        return lastOverlayViewportWidth;
+    }
+
+    public int overlayViewportHeightForTest() {
+        return lastOverlayViewportHeight;
+    }
+
     private void layoutAnchored() {
-        kit.setViewport(viewportWidth, viewportHeight, Insets.ZERO, 1f);
+        applyOverlayViewport(0);
         kit.layout();
         float chromeBottom = chromeBottomY();
-        int topInset =
+        int extraTop =
                 Math.max(
                         0,
-                        (int) (viewportHeight - chromeBottom - PuzzleChrome.MARGIN));
-        viewportInsets = topInset > 0 ? new Insets(topInset, 0, 0, 0) : Insets.ZERO;
-        kit.setViewport(viewportWidth, viewportHeight, viewportInsets, 1f);
+                        (int) (viewportHeight - chromeBottom - PlayMetrics.CHROME_MARGIN));
+        applyOverlayViewport(extraTop);
         kit.layout();
+    }
+
+    private void applyOverlayViewport(int extraTopInset) {
+        lastOverlayViewportWidth = viewportWidth;
+        lastOverlayViewportHeight = viewportHeight;
+        float scale = PlayMetrics.uiScale(viewportWidth);
+        Insets safe = PlayMetrics.overlayInsets(viewportWidth, viewportHeight, scale);
+        viewportInsets =
+                new Insets(
+                        safe.top + extraTopInset, safe.right, safe.bottom, safe.left);
+        kit.setViewport(viewportWidth, viewportHeight, viewportInsets, scale);
     }
 
     private void remember(PuzzleChrome.ChromeLeaves leaves) {

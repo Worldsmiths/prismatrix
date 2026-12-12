@@ -81,6 +81,8 @@ class PresentationTest {
 
     private static Presentation pitched(PuzzleMode puzzle, FakeEngineServices services) {
         services.ui().putFont("fonts/hud.fnt");
+        services.graphics().setSize(W, H);
+        services.viewport().onWindowResize(W, H);
         Font font = services.ui().createFont("fonts/hud.fnt");
         PuzzleUiController chrome = new PuzzleUiController(services.uiKit(), font);
         Presentation presentation = new Presentation(puzzle, services.d3(), chrome);
@@ -96,10 +98,10 @@ class PresentationTest {
         FakeInput input = services.input();
         FakeD3 d3 = services.d3();
 
-        tapChrome(input, presentation, PuzzleChrome.ID_TRAY_FORWARD);
+        tapChrome(input, presentation, services, PuzzleChrome.ID_TRAY_FORWARD);
 
         d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(0), BoardPlane.cellCenterZ(0)));
-        tap(input, presentation, 100, 100);
+        tap(input, presentation, services, 100, 100);
 
         assertEquals(PieceType.FORWARD, puzzle.pieceAt(0, 0));
         assertEquals(0, puzzle.remaining());
@@ -115,7 +117,7 @@ class PresentationTest {
         FakeD3 d3 = services.d3();
 
         d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(1), BoardPlane.cellCenterZ(1)));
-        tap(input, presentation, 120, 120);
+        tap(input, presentation, services, 120, 120);
 
         assertNull(puzzle.pieceAt(1, 1));
         assertEquals(1, puzzle.remaining());
@@ -130,7 +132,7 @@ class PresentationTest {
         FakeInput input = services.input();
 
         input.setKeyDown(Key.ENTER, true);
-        presentation.update(input, W, H);
+        updateFrame(input, presentation, services);
 
         VerifyResult result = presentation.lastVerifyResult();
         assertFalse(result.isRefused());
@@ -145,7 +147,7 @@ class PresentationTest {
         FakeInput input = services.input();
 
         input.setKeyDown(Key.ENTER, true);
-        presentation.update(input, W, H);
+        updateFrame(input, presentation, services);
 
         assertNull(presentation.lastVerifyResult());
     }
@@ -158,8 +160,8 @@ class PresentationTest {
         FakeInput input = services.input();
         FakeD3 d3 = services.d3();
 
-        presentation.update(input, W, H);
-        presentation.render(W, H);
+        updateFrame(input, presentation, services);
+        renderFrame(presentation, services);
         assertTrue(
                 containsKind(d3.commands(), FakeD3.Command.Kind.CREATE_BOX_EMISSIVE),
                 "beam model should be createBoxEmissive");
@@ -167,8 +169,8 @@ class PresentationTest {
 
         float margin = BoardPlane.portStripMargin(6);
         d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), -margin * 0.5f));
-        tap(input, presentation, 200, 200);
-        presentation.render(W, H);
+        tap(input, presentation, services, 200, 200);
+        renderFrame(presentation, services);
 
         List<FakeD3.Command> commands = d3.commands();
         assertTrue(containsKind(commands, FakeD3.Command.Kind.CREATE_INSTANCE));
@@ -189,18 +191,18 @@ class PresentationTest {
         FakeInput input = services.input();
         FakeD3 d3 = services.d3();
 
-        presentation.update(input, W, H);
-        presentation.render(W, H);
+        updateFrame(input, presentation, services);
+        renderFrame(presentation, services);
 
         float margin = BoardPlane.portStripMargin(6);
         d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), -margin * 0.5f));
-        tap(input, presentation, 200, 200);
+        tap(input, presentation, services, 200, 200);
 
         d3.clear();
-        tapChrome(input, presentation, PuzzleChrome.ID_TRAY_FORWARD);
+        tapChrome(input, presentation, services, PuzzleChrome.ID_TRAY_FORWARD);
         d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), BoardPlane.cellCenterZ(0)));
-        tap(input, presentation, 100, 100);
-        presentation.render(W, H);
+        tap(input, presentation, services, 100, 100);
+        renderFrame(presentation, services);
 
         assertEquals(PieceType.FORWARD, puzzle.pieceAt(2, 0));
         assertTrue(containsKind(d3.commands(), FakeD3.Command.Kind.INSTANCE_TRS));
@@ -221,14 +223,14 @@ class PresentationTest {
         FakeInput input = services.input();
         FakeD3 d3 = services.d3();
 
-        presentation.update(input, W, H);
-        presentation.render(W, H);
+        updateFrame(input, presentation, services);
+        renderFrame(presentation, services);
         d3.clear();
 
         float margin = BoardPlane.portStripMargin(6);
         d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), -margin * 0.5f));
-        tap(input, presentation, 200, 200);
-        presentation.render(W, H);
+        tap(input, presentation, services, 200, 200);
+        renderFrame(presentation, services);
 
         float leftExitMidX = (0f + BoardPlane.cellCenterX(0)) * 0.5f;
         assertNotNull(
@@ -245,7 +247,7 @@ class PresentationTest {
         FakeD3 d3 = services.d3();
 
         d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(2), BoardPlane.cellCenterZ(0)));
-        tap(input, presentation, 100, 100);
+        tap(input, presentation, services, 100, 100);
 
         assertEquals(PieceType.FORWARD, puzzle.pieceAt(2, 0));
         assertEquals(1, puzzle.remaining());
@@ -259,10 +261,10 @@ class PresentationTest {
         FakeInput input = services.input();
         FakeD3 d3 = services.d3();
 
-        tapChrome(input, presentation, PuzzleChrome.ID_TRAY_ORB_1);
+        tapChrome(input, presentation, services, PuzzleChrome.ID_TRAY_ORB_1);
 
         d3.seedPickRay(downwardOnto(BoardPlane.cellCenterX(0), BoardPlane.cellCenterZ(0)));
-        tap(input, presentation, 100, 100);
+        tap(input, presentation, services, 100, 100);
 
         assertEquals(PieceType.ORB_1, puzzle.pieceAt(0, 0));
         assertEquals(0, puzzle.remainingOrb(PieceType.ORB_1));
@@ -303,7 +305,7 @@ class PresentationTest {
         FakeInput input = services.input();
 
         input.setKeyDown(Key.V, true);
-        presentation.update(input, W, H);
+        updateFrame(input, presentation, services);
 
         assertTrue(presentation.lastVerifyResult().isOk());
     }
@@ -316,7 +318,7 @@ class PresentationTest {
         Presentation presentation = pitched(puzzle, services);
         FakeInput input = services.input();
 
-        tapChrome(input, presentation, PuzzleChrome.ID_VERIFY);
+        tapChrome(input, presentation, services, PuzzleChrome.ID_VERIFY);
 
         assertTrue(presentation.lastVerifyResult().isOk());
     }
@@ -325,16 +327,52 @@ class PresentationTest {
         return new Ray(new Vec3(hitX, 10f, hitZ), new Vec3(0f, -1f, 0f));
     }
 
-    private static void tapChrome(FakeInput input, Presentation presentation, String buttonId) {
+    private static void tapChrome(
+            FakeInput input,
+            Presentation presentation,
+            FakeEngineServices services,
+            String buttonId) {
         UiBounds bounds = presentation.chromeUi().buttonBounds(buttonId);
-        tap(input, presentation, (int) bounds.centerX(), (int) bounds.centerY());
+        tap(input, presentation, services, (int) bounds.centerX(), (int) bounds.centerY());
     }
 
-    private static void tap(FakeInput input, Presentation presentation, int x, int y) {
+    private static void updateFrame(
+            FakeInput input, Presentation presentation, FakeEngineServices services) {
+        presentation.update(
+                input,
+                logicalW(services),
+                logicalH(services),
+                W,
+                H,
+                services.viewport());
+    }
+
+    private static void renderFrame(Presentation presentation, FakeEngineServices services) {
+        presentation.render(logicalW(services), logicalH(services));
+    }
+
+    private static void tap(
+            FakeInput input, Presentation presentation, FakeEngineServices services, int x, int y) {
         input.setPointer(x, y);
         input.setJustTouched(true);
-        presentation.update(input, W, H);
+        presentation.update(
+                input,
+                logicalW(services),
+                logicalH(services),
+                W,
+                H,
+                services.viewport());
         input.setJustTouched(false);
+    }
+
+    private static int logicalW(FakeEngineServices services) {
+        int w = services.viewport().logicalWidth();
+        return w > 0 ? w : W;
+    }
+
+    private static int logicalH(FakeEngineServices services) {
+        int h = services.viewport().logicalHeight();
+        return h > 0 ? h : H;
     }
 
     private static boolean containsKind(

@@ -59,8 +59,7 @@ public final class PvpSceneController implements SceneController {
                         new Random());
         chrome = new PvpChromeController(runtime.services().uiKit(), runtime.font());
         presentation.attachChrome(chrome);
-        int[] size = runtime.screenSize();
-        chrome.setViewport(size[0], size[1]);
+        applyChromeViewport(runtime);
         chrome.sync(presentation.chromeModel());
     }
 
@@ -74,11 +73,13 @@ public final class PvpSceneController implements SceneController {
         if (presentation == null || chrome == null) {
             return;
         }
-        int[] size = runtime.screenSize();
-        chrome.setViewport(size[0], size[1]);
+        int[] logical = runtime.screenSize();
+        int[] overlay = runtime.overlaySize();
+        applyChromeViewport(runtime);
         chrome.sync(presentation.chromeModel());
-        presentation.tick(runtime.services().input(), size[0], size[1]);
-        presentation.pollChromeAndBoard(runtime.services().input(), size[0], size[1]);
+        presentation.tick(runtime.services().input(), logical[0], logical[1]);
+        presentation.pollChromeAndBoard(
+                runtime.services().input(), runtime.services().viewport());
     }
 
     @Override
@@ -86,9 +87,9 @@ public final class PvpSceneController implements SceneController {
         if (presentation == null || runtime.font() == null) {
             return;
         }
-        int[] size = runtime.screenSize();
+        int[] logical = runtime.screenSize();
         presentation.render(
-                runtime.services().draw2d(), runtime.font(), size[0], size[1]);
+                runtime.services().draw2d(), runtime.font(), logical[0], logical[1]);
     }
 
     @Override
@@ -96,10 +97,14 @@ public final class PvpSceneController implements SceneController {
         if (chrome == null || presentation == null || runtime.font() == null) {
             return;
         }
-        int[] size = runtime.screenSize();
-        chrome.setViewport(size[0], size[1]);
+        applyChromeViewport(runtime);
         chrome.sync(presentation.chromeModel());
         chrome.draw(runtime.services().draw2d(), runtime.font());
+    }
+
+    private void applyChromeViewport(SceneRuntime runtime) {
+        int[] overlay = runtime.overlaySize();
+        chrome.setViewport(overlay[0], overlay[1]);
     }
 
     private void disposePlay() {

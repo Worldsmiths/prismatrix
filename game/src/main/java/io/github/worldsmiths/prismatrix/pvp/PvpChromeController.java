@@ -3,12 +3,12 @@ package io.github.worldsmiths.prismatrix.pvp;
 import io.github.worldsmiths.core.Draw2D;
 import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.ui.Button;
-import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiHit;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.UiPointers;
 import io.github.worldsmiths.core.Input;
+import io.github.worldsmiths.prismatrix.PlayMetrics;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -47,7 +47,7 @@ public final class PvpChromeController {
         }
         buttonsById.clear();
         kit.clear();
-        kit.setViewport(viewportWidth, viewportHeight, Insets.ZERO, 1f);
+        PlayMetrics.bindOverlayKit(kit, viewportWidth, viewportHeight);
         kit.bindMeasure(measureFont);
         PvpChromeUi.ChromeLeaves leaves = PvpChromeUi.build(kit, model);
         remember(leaves);
@@ -56,7 +56,7 @@ public final class PvpChromeController {
 
     /** Force layout + draw for overlay pass (call each frame when visible). */
     public void draw(Draw2D draw2d, Font font) {
-        kit.setViewport(viewportWidth, viewportHeight, Insets.ZERO, 1f);
+        PlayMetrics.bindOverlayKit(kit, viewportWidth, viewportHeight);
         kit.layout();
         kit.draw(draw2d, font);
     }

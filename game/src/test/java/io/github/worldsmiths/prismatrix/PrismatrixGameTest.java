@@ -620,6 +620,8 @@ class PrismatrixGameTest {
         }
         services.ui().putFont(PrismatrixGame.HUD_FONT);
         services.graphics().setSize(800, 600);
+        PlayMetrics.configurePhoneViewport(services.viewport());
+        services.viewport().onWindowResize(800, 600);
         seedHubMeasures(services.uiKit());
         return services;
     }
