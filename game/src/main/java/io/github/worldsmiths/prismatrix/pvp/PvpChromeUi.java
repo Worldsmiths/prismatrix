@@ -1,8 +1,9 @@
 package io.github.worldsmiths.prismatrix.pvp;
 
+import io.github.worldsmiths.core.EngineException;
 import io.github.worldsmiths.core.ui.Button;
+import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.HBox;
-import io.github.worldsmiths.core.ui.Panel;
 import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.VBox;
@@ -16,7 +17,6 @@ import java.util.List;
 public final class PvpChromeUi {
 
     public static final String ID_ROOT = "pvp-chrome-root";
-    public static final String ID_HUD_PANEL = "pvp-hud-panel";
     public static final String ID_HUD_STATUS = "pvp-hud-status";
     public static final String ID_ACTIONS = "pvp-actions";
     public static final String ID_TRAY = "pvp-tray";
@@ -24,6 +24,7 @@ public final class PvpChromeUi {
     public static final String ID_READY = "pvp-ready";
     public static final String ID_FIRE = "pvp-fire";
     public static final String ID_GUESS = "pvp-guess";
+    public static final String ID_LEAVE = "pvp-leave";
     public static final String ID_TRAY_ORB_1 = "pvp-tray-orb-1";
     public static final String ID_TRAY_ORB_2 = "pvp-tray-orb-2";
     public static final String ID_TRAY_ORB_3 = "pvp-tray-orb-3";
@@ -33,6 +34,7 @@ public final class PvpChromeUi {
     public static final String LABEL_READY = "Ready";
     public static final String LABEL_FIRE = "Fire";
     public static final String LABEL_GUESS = "Guess";
+    public static final String LABEL_LEAVE = "Back";
     public static final String LABEL_ORB_1 = "1";
     public static final String LABEL_ORB_2 = "2";
     public static final String LABEL_ORB_3 = "3";
@@ -43,6 +45,38 @@ public final class PvpChromeUi {
 
     private PvpChromeUi() {}
 
+    /** Seeds {@link FakeUiKit} measure advances required for {@link #build} label/button text. */
+    public static void seedFakeMeasures(FakeUiKit kit, Model model) {
+        if (kit == null || model == null) {
+            throw new NullPointerException();
+        }
+        seedMeasureOnce(kit, LABEL_READY, 48f);
+        seedMeasureOnce(kit, LABEL_FIRE, 32f);
+        seedMeasureOnce(kit, LABEL_GUESS, 40f);
+        seedMeasureOnce(kit, LABEL_LEAVE, 32f);
+        seedMeasureOnce(kit, LABEL_ORB_1, 16f);
+        seedMeasureOnce(kit, LABEL_ORB_2, 16f);
+        seedMeasureOnce(kit, LABEL_ORB_3, 16f);
+        seedMeasureOnce(kit, LABEL_FORWARD, 16f);
+        seedMeasureOnce(kit, LABEL_BACK, 16f);
+        seedMeasureOnce(kit, HUD_STATUS_PLACEHOLDER, 120f);
+        String status = model.statusLine();
+        seedMeasureOnce(kit, status, Math.max(120f, status.length() * 6f));
+        try {
+            kit.seedMeasureLineHeight(20f);
+        } catch (EngineException ignored) {
+            // already seeded
+        }
+    }
+
+    private static void seedMeasureOnce(FakeUiKit kit, String text, float advance) {
+        try {
+            kit.seedMeasureAdvance(text, advance);
+        } catch (EngineException ignored) {
+            // duplicate seed ok across rebuilds
+        }
+    }
+
     public static ChromeLeaves build(UiKit kit, Model model) {
         if (kit == null) {
             throw new NullPointerException("kit");
@@ -51,11 +85,15 @@ public final class PvpChromeUi {
             throw new NullPointerException("model");
         }
         kit.setTheme(Theme.defaults());
-        Panel hud = kit.panel(ID_HUD_PANEL);
-        // Short fixed band for layout measure; detailed readout stays on board phase / logs.
-        hud.label(ID_HUD_STATUS, HUD_STATUS_PLACEHOLDER);
-
+        // Status rides in the same bottom-anchored VBox as Ready/tray (not a top Panel root that
+        // would sit over the board ports).
         VBox root = kit.vbox(ID_ROOT);
+        root.add(kit.label(ID_HUD_STATUS, model.statusLine()));
+
+        Button leave = kit.button(ID_LEAVE, LABEL_LEAVE);
+        root.add(leave);
+        kit.focusScope().add(leave);
+
         HBox actions = kit.hbox(ID_ACTIONS);
         Button ready = null;
         Button fire = null;
@@ -111,7 +149,7 @@ public final class PvpChromeUi {
             root.add(actions);
         }
 
-        return new ChromeLeaves(ready, fire, guess, orb1, orb2, orb3, forward, back);
+        return new ChromeLeaves(leave, ready, fire, guess, orb1, orb2, orb3, forward, back);
     }
 
     /** View-model for one chrome rebuild (phase, verbs, HUD readout). */
@@ -238,6 +276,7 @@ public final class PvpChromeUi {
     }
 
     public static final class ChromeLeaves {
+        public final Button leave;
         public final Button ready;
         public final Button fire;
         public final Button guess;
@@ -248,6 +287,7 @@ public final class PvpChromeUi {
         public final Button trayBack;
 
         ChromeLeaves(
+                Button leave,
                 Button ready,
                 Button fire,
                 Button guess,
@@ -256,6 +296,7 @@ public final class PvpChromeUi {
                 Button trayOrb3,
                 Button trayForward,
                 Button trayBack) {
+            this.leave = leave;
             this.ready = ready;
             this.fire = fire;
             this.guess = guess;

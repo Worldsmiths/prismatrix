@@ -178,6 +178,7 @@ public final class MenuUiController {
         buttonsById.put(leaves.novice.id(), leaves.novice);
         buttonsById.put(leaves.tactician.id(), leaves.tactician);
         buttonsById.put(leaves.colors.id(), leaves.colors);
+        buttonsById.put(leaves.back.id(), leaves.back);
     }
 
     private void rememberSettings(AppSettings.SettingsLeaves leaves) {

@@ -24,6 +24,7 @@ public final class PuzzleChrome {
     public static final String ID_TRAY_ORB_2 = "puzzle-tray-orb-2";
     public static final String ID_TRAY_ORB_3 = "puzzle-tray-orb-3";
     public static final String ID_VERIFY = "puzzle-verify";
+    public static final String ID_LEAVE = "puzzle-leave";
     public static final String ID_HUD_REMAINING = "puzzle-hud-remaining";
     public static final String ID_HUD_GOALS_HEADER = "puzzle-hud-goals-header";
     public static final String ID_HUD_VERIFY_STATUS = "puzzle-hud-verify-status";
@@ -34,6 +35,7 @@ public final class PuzzleChrome {
     public static final String LABEL_TRAY_ORB_2 = "O2";
     public static final String LABEL_TRAY_ORB_3 = "O3";
     public static final String LABEL_VERIFY = "Verify";
+    public static final String LABEL_LEAVE = "Back";
 
     static final float MARGIN = io.github.worldsmiths.prismatrix.PlayMetrics.CHROME_MARGIN;
 
@@ -80,6 +82,9 @@ public final class PuzzleChrome {
                 kit.label(ID_HUD_VERIFY_STATUS, verifyStatusText(puzzle, lastVerify));
         root.add(verifyStatus);
 
+        Button leave = kit.button(ID_LEAVE, LABEL_LEAVE);
+        root.add(leave);
+
         Button verify = kit.button(ID_VERIFY, LABEL_VERIFY);
         verify.enabled(puzzle.canVerify());
         root.add(verify);
@@ -112,6 +117,7 @@ public final class PuzzleChrome {
         }
         root.add(tray);
 
+        kit.focusScope().add(leave);
         kit.focusScope().add(forward);
         kit.focusScope().add(back);
         if (orb1 != null) {
@@ -125,7 +131,7 @@ public final class PuzzleChrome {
         }
         kit.focusScope().add(verify);
 
-        return new ChromeLeaves(forward, back, orb1, orb2, orb3, verify);
+        return new ChromeLeaves(leave, forward, back, orb1, orb2, orb3, verify);
     }
 
     /** Map an activated UiKit leaf id to tray selection, Verify, or none. */
@@ -136,6 +142,7 @@ public final class PuzzleChrome {
             throw new NullPointerException();
         }
         seedMeasureOnce(kit, LABEL_VERIFY, 48f);
+        seedMeasureOnce(kit, LABEL_LEAVE, 32f);
         seedMeasureOnce(kit, LABEL_TRAY_FORWARD, 16f);
         seedMeasureOnce(kit, LABEL_TRAY_BACK, 16f);
         seedMeasureOnce(kit, LABEL_TRAY_ORB_1, 16f);
@@ -185,6 +192,8 @@ public final class PuzzleChrome {
                 return ChromeAction.SELECT_ORB_3;
             case ID_VERIFY:
                 return ChromeAction.VERIFY;
+            case ID_LEAVE:
+                return ChromeAction.LEAVE;
             default:
                 return ChromeAction.NONE;
         }
@@ -197,10 +206,12 @@ public final class PuzzleChrome {
         SELECT_ORB_1,
         SELECT_ORB_2,
         SELECT_ORB_3,
-        VERIFY
+        VERIFY,
+        LEAVE
     }
 
     public static final class ChromeLeaves {
+        public final Button leave;
         public final Button forward;
         public final Button back;
         public final Button orb1;
@@ -209,12 +220,14 @@ public final class PuzzleChrome {
         public final Button verify;
 
         ChromeLeaves(
+                Button leave,
                 Button forward,
                 Button back,
                 Button orb1,
                 Button orb2,
                 Button orb3,
                 Button verify) {
+            this.leave = leave;
             this.forward = forward;
             this.back = back;
             this.orb1 = orb1;

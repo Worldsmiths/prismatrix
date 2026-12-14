@@ -116,6 +116,7 @@ public final class PuzzleUiController {
     }
 
     private void remember(PuzzleChrome.ChromeLeaves leaves) {
+        buttonsById.put(leaves.leave.id(), leaves.leave);
         buttonsById.put(leaves.forward.id(), leaves.forward);
         buttonsById.put(leaves.back.id(), leaves.back);
         if (leaves.orb1 != null) {

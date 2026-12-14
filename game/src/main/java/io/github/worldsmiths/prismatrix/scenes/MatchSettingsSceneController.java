@@ -49,7 +49,9 @@ public final class MatchSettingsSceneController extends MenuSceneController {
     @Override
     protected void dispatchMenuId(SceneRuntime runtime, String id) {
         MenuUiController ui = menuUi(runtime);
-        if (MatchSettings.ID_NOVICE.equals(id)) {
+        if (MatchSettings.ID_BACK.equals(id)) {
+            runtime.hopTo(HubSceneController.instance());
+        } else if (MatchSettings.ID_NOVICE.equals(id)) {
             runtime.setMatchDraftTactician(false);
             ui.applyMatchDraftTactician(false);
         } else if (MatchSettings.ID_TACTICIAN.equals(id)) {

@@ -51,6 +51,13 @@ public final class PuzzleSceneController implements SceneController {
         PuzzleUiController chrome =
                 new PuzzleUiController(runtime.services().uiKit(), runtime.font());
         presentation = new Presentation(puzzle, runtime.services().d3(), chrome);
+        presentation.setOnLeavePlay(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        runtime.hopTo(HubSceneController.instance());
+                    }
+                });
         int[] overlay = runtime.overlaySize();
         presentation.syncChrome(overlay[0], overlay[1]);
     }

@@ -66,6 +66,7 @@ public final class PvpPresentation {
     private boolean continueKeyWasDown;
     private PvpChromeController chrome;
     private Integer practiceColorMask;
+    private Runnable onLeavePlay;
 
     public PvpPresentation(
             MatchKernel kernel,
@@ -105,6 +106,11 @@ public final class PvpPresentation {
 
     public void attachChrome(PvpChromeController controller) {
         this.chrome = controller;
+    }
+
+    /** Phone leave control — same destination as Esc (Hub). */
+    public void setOnLeavePlay(Runnable onLeavePlay) {
+        this.onLeavePlay = onLeavePlay;
     }
 
     public MatchPhase kernelPhase() {
@@ -435,6 +441,12 @@ public final class PvpPresentation {
 
     void onChromeActivated(String id) {
         if (id == null) {
+            return;
+        }
+        if (PvpChromeUi.ID_LEAVE.equals(id)) {
+            if (onLeavePlay != null) {
+                onLeavePlay.run();
+            }
             return;
         }
         if (PvpChromeUi.ID_TRAY_ORB_1.equals(id)) {

@@ -133,8 +133,21 @@ public final class BoardView {
         lastWidth = w;
         lastHeight = h;
         float aspect = (float) w / (float) h;
-        float worldH = BoardPlane.boardExtent(gridSize) + 4f;
-        float worldW = worldH * aspect;
+        // Contain the square board + port strips in the viewport. Portrait FIT (360×640) is
+        // narrower than the board; sizing worldH first then worldW = worldH*aspect clips L/R ports.
+        float span =
+                BoardPlane.boardExtent(gridSize)
+                        + 2f * BoardPlane.portStripMargin(gridSize)
+                        + 4f;
+        float worldW;
+        float worldH;
+        if (aspect >= 1f) {
+            worldH = span;
+            worldW = span * aspect;
+        } else {
+            worldW = span;
+            worldH = span / aspect;
+        }
         camera = d3.createOrthographicCamera(worldW, worldH);
         poseCamera();
         if (batch == null) {
@@ -149,8 +162,9 @@ public final class BoardView {
      * BoardPlane#portStripMargin}); screen coords are ignored by the fake seed.
      */
     /**
-     * Maps window pointer through {@link Viewport#windowToContent} then resolves a pick in logical
-     * space. Gutter taps return an empty pick (no port/cell).
+     * Gutter-gates the window pointer via {@link Viewport#windowToContent}, then resolves a pick
+     * with the original window coords so {@link Camera#getPickRay} remaps once. Gutter taps return
+     * an empty pick (no port/cell).
      */
     public Pick pickFromWindow(Viewport viewport, float windowX, float windowY) {
         if (viewport == null) {
@@ -160,7 +174,7 @@ public final class BoardView {
         if (!viewport.windowToContent(windowX, windowY, content)) {
             return Pick.miss();
         }
-        return pick(content[0], content[1]);
+        return pick(windowX, windowY);
     }
 
     public Pick pick(float screenX, float screenY) {

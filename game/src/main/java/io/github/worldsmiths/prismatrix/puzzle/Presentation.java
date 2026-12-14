@@ -27,6 +27,7 @@ public final class Presentation {
     /** Last Test Fire entry port; re-traced after board edits until cleared. */
     private Port activeTestFirePort;
     private boolean verifyKeyWasDown;
+    private Runnable onLeavePlay;
 
     public Presentation(PuzzleMode puzzle, D3 d3, PuzzleUiController chrome) {
         if (puzzle == null) {
@@ -49,6 +50,11 @@ public final class Presentation {
 
     public PuzzleUiController chromeUi() {
         return chrome;
+    }
+
+    /** Phone leave control — same destination as Esc (Hub). */
+    public void setOnLeavePlay(Runnable onLeavePlay) {
+        this.onLeavePlay = onLeavePlay;
     }
 
     public void syncChrome(int screenWidth, int screenHeight) {
@@ -161,6 +167,11 @@ public final class Presentation {
             case VERIFY:
                 if (puzzle.canVerify()) {
                     runVerify(screenWidth, screenHeight);
+                }
+                return true;
+            case LEAVE:
+                if (onLeavePlay != null) {
+                    onLeavePlay.run();
                 }
                 return true;
             case NONE:

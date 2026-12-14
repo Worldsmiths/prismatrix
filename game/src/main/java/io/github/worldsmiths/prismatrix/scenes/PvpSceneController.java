@@ -1,5 +1,6 @@
 package io.github.worldsmiths.prismatrix.scenes;
 
+import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.prismatrix.pvp.MatchKernel;
 import io.github.worldsmiths.prismatrix.pvp.MatchRules;
 import io.github.worldsmiths.prismatrix.pvp.NoviceAiPolicy;
@@ -25,6 +26,13 @@ public final class PvpSceneController implements SceneController {
 
     PvpChromeController chromeForTest() {
         return chrome;
+    }
+
+    public UiBounds chromeButtonBounds(String leafId) {
+        if (chrome == null) {
+            throw new IllegalStateException("pvp not active");
+        }
+        return chrome.buttonBounds(leafId);
     }
 
     PvpPresentation presentationForTest() {
@@ -59,6 +67,13 @@ public final class PvpSceneController implements SceneController {
                         new Random());
         chrome = new PvpChromeController(runtime.services().uiKit(), runtime.font());
         presentation.attachChrome(chrome);
+        presentation.setOnLeavePlay(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        runtime.hopTo(HubSceneController.instance());
+                    }
+                });
         applyChromeViewport(runtime);
         chrome.sync(presentation.chromeModel());
     }

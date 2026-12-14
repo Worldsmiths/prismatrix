@@ -49,7 +49,7 @@ Maps to plan **M1**; AC3–AC5.
 
 **Pass:** Steps 2–7 without keyboard. Test Fire is puzzle port tap, not PvP **Fire**.
 
-**Esc:** From puzzle, **Esc** returns to Hub (desktop keyboard); use system back if mapped on Android.
+**Back / Esc:** On-screen **Back** (play chrome) returns to Hub without a keyboard. Desktop **Esc** still returns to Hub.
 
 ---
 
@@ -57,7 +57,7 @@ Maps to plan **M1**; AC3–AC5.
 
 Maps to plan **M2**; AC6–AC7.
 
-1. Hub → **PvP** → **Match settings** (**Start**, **Novice**, **Tactician**, **Colors**).
+1. Hub → **PvP** → **Match settings** (**Start**, **Novice**, **Tactician**, **Colors**, **Back**).
 2. Leave **Novice** selected (default) → tap **Start** → Classic match vs AI.
 3. Use on-screen only: **Ready**, **Fire**, **Guess**, tray **`/`** **`\`**, place on board as prompted.
 4. **Incorrect Guess:** turn ends **without** a bonus **Fire** (watch AI/human fire budget).

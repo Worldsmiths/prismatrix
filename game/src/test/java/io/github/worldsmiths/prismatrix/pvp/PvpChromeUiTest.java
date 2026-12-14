@@ -57,6 +57,33 @@ class PvpChromeUiTest {
     }
 
     @Test
+    void setupTrayAndReadySitAtBottomCenterOnPhoneLogicalSize() {
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model =
+                model(PvpPresentation.UiPhase.SETUP, true, false, false, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        UiBounds ready = chrome.buttonBounds(PvpChromeUi.ID_READY);
+        UiBounds orb1 = chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_1);
+        assertTrue(
+                ready.y >= 320f,
+                "Ready must sit in bottom half (was y=" + ready.y + "), not over the board");
+        assertTrue(
+                orb1.y >= 320f,
+                "tray must sit in bottom half (was y=" + orb1.y + "), not over the board");
+        float midX = 180f;
+        assertTrue(
+                Math.abs(ready.centerX() - midX) < 120f,
+                "Ready should be near horizontal center (cx=" + ready.centerX() + ")");
+        assertTrue(
+                Math.abs(orb1.centerX() - midX) < 160f
+                        || (orb1.x < midX && orb1.x + orb1.width > midX - 40f),
+                "tray should sit near bottom center");
+    }
+
+    @Test
     void activateReadyWithoutKeyboard() {
         MatchKernel kernel = new MatchKernel(MatchRules.classic(), new Random(3));
         PvpPresentation presentation =
@@ -246,6 +273,7 @@ class PvpChromeUiTest {
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_READY, 48f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FIRE, 32f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_GUESS, 40f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_LEAVE, 32f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_1, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_3, 16f);

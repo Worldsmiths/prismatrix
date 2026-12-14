@@ -133,6 +133,13 @@ public final class PrismatrixGame implements WorldsmithsGame {
         return PuzzleSceneController.instance().chromeButtonBounds(leafId);
     }
 
+    UiBounds pvpChromeButtonBounds(String leafId) {
+        if (active != PvpSceneController.instance()) {
+            throw new IllegalStateException("not in pvp scene");
+        }
+        return PvpSceneController.instance().chromeButtonBounds(leafId);
+    }
+
     UiBounds menuButtonBounds(String leafId) {
         return menuUi.buttonBounds(leafId);
     }

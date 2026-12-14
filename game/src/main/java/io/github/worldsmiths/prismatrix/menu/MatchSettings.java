@@ -15,6 +15,7 @@ public final class MatchSettings {
     public static final String ID_NOVICE = "match-novice";
     public static final String ID_TACTICIAN = "match-tactician";
     public static final String ID_COLORS = "match-colors";
+    public static final String ID_BACK = "match-back";
     public static final String ID_TITLE_PANEL = "match-title-panel";
     public static final String ID_TITLE = "match-title";
 
@@ -23,6 +24,7 @@ public final class MatchSettings {
     public static final String LABEL_NOVICE = "Novice";
     public static final String LABEL_TACTICIAN = "Tactician";
     public static final String LABEL_COLORS = "Colors";
+    public static final String LABEL_BACK = "Back";
 
     private MatchSettings() {}
 
@@ -46,16 +48,19 @@ public final class MatchSettings {
         Button novice = kit.button(ID_NOVICE, LABEL_NOVICE);
         Button tactician = kit.button(ID_TACTICIAN, LABEL_TACTICIAN);
         Button colorsButton = kit.button(ID_COLORS, LABEL_COLORS);
+        Button back = kit.button(ID_BACK, LABEL_BACK);
         applyExclusiveTier(novice, tactician, draftTactician);
         menu.add(start);
         menu.add(novice);
         menu.add(tactician);
         menu.add(colorsButton);
+        menu.add(back);
         kit.focusScope().add(start);
         kit.focusScope().add(novice);
         kit.focusScope().add(tactician);
         kit.focusScope().add(colorsButton);
-        return new MatchLeaves(start, novice, tactician, colorsButton);
+        kit.focusScope().add(back);
+        return new MatchLeaves(start, novice, tactician, colorsButton, back);
     }
 
     /**
@@ -79,12 +84,14 @@ public final class MatchSettings {
         public final Button novice;
         public final Button tactician;
         public final Button colors;
+        public final Button back;
 
-        MatchLeaves(Button start, Button novice, Button tactician, Button colors) {
+        MatchLeaves(Button start, Button novice, Button tactician, Button colors, Button back) {
             this.start = start;
             this.novice = novice;
             this.tactician = tactician;
             this.colors = colors;
+            this.back = back;
         }
     }
 }

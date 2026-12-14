@@ -287,13 +287,14 @@ class PresentationTest {
         Font font = services.ui().createFont("fonts/hud.fnt");
         PuzzleUiController chrome = new PuzzleUiController(services.uiKit(), font);
 
-        chrome.rebuild(puzzle, null, null, null, 800, 900);
+        // Same width keeps uiScale fixed; only height should move the bottom-anchored tray.
+        chrome.rebuild(puzzle, null, null, null, 360, 800);
         UiBounds tallForward = chrome.buttonBounds(PuzzleChrome.ID_TRAY_FORWARD);
-        chrome.rebuild(puzzle, null, null, null, 1280, 600);
-        UiBounds wideForward = chrome.buttonBounds(PuzzleChrome.ID_TRAY_FORWARD);
+        chrome.rebuild(puzzle, null, null, null, 360, 640);
+        UiBounds shortForward = chrome.buttonBounds(PuzzleChrome.ID_TRAY_FORWARD);
 
-        assertTrue(tallForward.y > wideForward.y, "taller screen anchors tray lower");
-        assertTrue(wideForward.x >= tallForward.x - 1f);
+        assertTrue(tallForward.y > shortForward.y, "taller screen anchors tray lower");
+        assertTrue(Math.abs(shortForward.x - tallForward.x) < 1f);
     }
 
     @Test

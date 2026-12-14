@@ -19,6 +19,7 @@ import io.github.worldsmiths.prismatrix.menu.MenuHub;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.WorldSelect;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
+import io.github.worldsmiths.prismatrix.puzzle.PuzzleChrome;
 import io.github.worldsmiths.prismatrix.scenes.SceneNames;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -400,12 +401,11 @@ class PrismatrixGameTest {
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
-        // Focus ring: Start → Novice → Tactician → Colors
+        // Focus ring: Start → Novice → Tactician → Colors → Back
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.ENTER);
-        pressKey(input, game, Key.TAB);
-        pressKey(input, game, Key.TAB);
+        game.menuUi().focusOn(MatchSettings.ID_START);
         pressKey(input, game, Key.ENTER);
 
         assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
@@ -442,7 +442,7 @@ class PrismatrixGameTest {
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
-        // Focus ring: Start → Novice → Tactician → Colors
+        // Focus ring: Start → Novice → Tactician → Colors → Back
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
@@ -600,6 +600,57 @@ class PrismatrixGameTest {
     }
 
     @Test
+    void pointerOnMatchSettingsBackReturnsToHub() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        tapMenuButton(services.input(), game, MatchSettings.ID_BACK);
+
+        assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
+        assertEquals(MenuPhase.HUB, game.menuPhase());
+
+        game.dispose();
+    }
+
+    @Test
+    void pointerOnPuzzleBackReturnsToHubWithoutEscape() {
+        FakeEngineServices services = bootServices(true);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+
+        game.goToMenuPhase(MenuPhase.WORLD_SELECT);
+        game.enterPuzzleForTest();
+        assertEquals(PrismatrixGame.PlayMode.PUZZLE, game.playMode());
+
+        tapPuzzleChrome(services.input(), game, PuzzleChrome.ID_LEAVE);
+
+        assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
+        assertEquals(MenuPhase.HUB, game.menuPhase());
+
+        game.dispose();
+    }
+
+    @Test
+    void pointerOnPvpBackReturnsToHubWithoutEscape() {
+        FakeEngineServices services = bootServices(true);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.enterPvpForTest(false);
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+
+        tapPvpChrome(services.input(), game, PvpChromeUi.ID_LEAVE);
+
+        assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
+        assertEquals(MenuPhase.HUB, game.menuPhase());
+
+        game.dispose();
+    }
+
+    @Test
     void escapeOnHubIsNoOp() {
         FakeEngineServices services = bootServices(false);
         PrismatrixGame game = new PrismatrixGame();
@@ -661,6 +712,7 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(MenuHub.LABEL_PVP, 32f);
         uiKit.seedMeasureAdvance(MenuHub.LABEL_SETTINGS, 64f);
         uiKit.seedMeasureAdvance(WorldSelect.TITLE_TEXT, 96f);
+        // Shared label text "Back" (World Select / Match / puzzle leave / PvP leave).
         uiKit.seedMeasureAdvance(WorldSelect.LABEL_BACK, 40f);
         for (int i = 1; i <= 5; i++) {
             uiKit.seedMeasureAdvance(WorldSelect.levelLabel(i), 32f);
@@ -684,8 +736,10 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_1, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_3, 16f);
+        // Shared tray glyphs "/" and "\" (puzzle + PvP).
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FORWARD, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_BACK, 16f);
+        uiKit.seedMeasureAdvance(PuzzleChrome.LABEL_VERIFY, 48f);
     }
 
     private static void tapMenuButton(FakeInput input, PrismatrixGame game, String leafId) {
@@ -694,6 +748,26 @@ class PrismatrixGameTest {
         int cx = (int) bounds.centerX();
         int cy = (int) bounds.centerY();
         input.tap(cx, cy);
+        game.update(0.016f);
+        input.beginFrame();
+        input.release();
+        game.update(0.016f);
+    }
+
+    private static void tapPuzzleChrome(FakeInput input, PrismatrixGame game, String leafId) {
+        game.renderOverlay();
+        UiBounds bounds = game.puzzleChromeButtonBounds(leafId);
+        input.tap((int) bounds.centerX(), (int) bounds.centerY());
+        game.update(0.016f);
+        input.beginFrame();
+        input.release();
+        game.update(0.016f);
+    }
+
+    private static void tapPvpChrome(FakeInput input, PrismatrixGame game, String leafId) {
+        game.renderOverlay();
+        UiBounds bounds = game.pvpChromeButtonBounds(leafId);
+        input.tap((int) bounds.centerX(), (int) bounds.centerY());
         game.update(0.016f);
         input.beginFrame();
         input.release();
