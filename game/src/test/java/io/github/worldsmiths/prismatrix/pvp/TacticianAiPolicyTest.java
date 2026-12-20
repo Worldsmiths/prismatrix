@@ -89,6 +89,72 @@ class TacticianAiPolicyTest {
     }
 
     @Test
+    void matchViewExposesGuessMirrorsAndHidesSecrets() {
+        Random coin =
+                new Random() {
+                    @Override
+                    public boolean nextBoolean() {
+                        return true;
+                    }
+                };
+        MatchRules orbsOnly = MatchRules.classic();
+        MatchKernel orbsKernel = new MatchKernel(orbsOnly, coin);
+        assertTrue(orbsKernel.ready(SeatId.A, classicBoard()).accepted());
+        assertTrue(orbsKernel.ready(SeatId.B, classicBoard()).accepted());
+
+        MatchView orbsView = orbsKernel.viewFor(SeatId.A);
+        assertFalse(orbsView.guessMirrors());
+        assertMatchViewHasNoOpponentSecret(orbsView);
+
+        MatchRules mirrors = MatchRules.builder().guessMirrors(true).build();
+        MatchKernel mirrorsKernel = new MatchKernel(mirrors, coin);
+        assertTrue(mirrorsKernel.ready(SeatId.A, classicBoard()).accepted());
+        assertTrue(mirrorsKernel.ready(SeatId.B, classicBoard()).accepted());
+
+        MatchView mirrorsView = mirrorsKernel.viewFor(SeatId.B);
+        assertTrue(mirrorsView.guessMirrors());
+        assertMatchViewHasNoOpponentSecret(mirrorsView);
+    }
+
+    @Test
+    void guessMirrorsDoesNotGuessWhenSamplesDisagreeOnMirrors() {
+        BoardState forwardMirrors =
+                BoardState.builder(8)
+                        .place(0, 0, PieceType.ORB_1)
+                        .place(1, 0, PieceType.ORB_2)
+                        .place(2, 0, PieceType.ORB_3)
+                        .place(3, 0, PieceType.FORWARD)
+                        .place(4, 0, PieceType.FORWARD)
+                        .place(5, 0, PieceType.FORWARD)
+                        .place(6, 0, PieceType.FORWARD)
+                        .build();
+        BoardState backMirrors =
+                BoardState.builder(8)
+                        .place(0, 0, PieceType.ORB_1)
+                        .place(1, 0, PieceType.ORB_2)
+                        .place(2, 0, PieceType.ORB_3)
+                        .place(3, 0, PieceType.BACK)
+                        .place(4, 0, PieceType.BACK)
+                        .place(5, 0, PieceType.BACK)
+                        .place(6, 0, PieceType.BACK)
+                        .build();
+        List<BoardState> disagreeing = Arrays.asList(forwardMirrors, backMirrors);
+
+        assertEquals(
+                forwardMirrors,
+                TacticianAiPolicy.uniqueWinHypothesis(disagreeing, false),
+                "Orbs Only still Guesses when orbs agree");
+        assertEquals(
+                null,
+                TacticianAiPolicy.uniqueWinHypothesis(disagreeing, true),
+                "GuessMirrors refuses Guess while mirrors disagree");
+        assertEquals(
+                forwardMirrors,
+                TacticianAiPolicy.uniqueWinHypothesis(
+                        Arrays.asList(forwardMirrors, forwardMirrors), true));
+    }
+
+    @Test
     void matchViewNeverExposesOpponentSecretBoardState() {
         Random coin =
                 new Random() {
@@ -165,6 +231,7 @@ class TacticianAiPolicyTest {
                         MatchPhase.PLAYING,
                         SeatId.A,
                         8,
+                        false,
                         Collections.emptyList(),
                         null,
                         null,

@@ -6,6 +6,7 @@ import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.prismatrix.PlayMetrics;
 import io.github.worldsmiths.prismatrix.PrismatrixGame;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
+import io.github.worldsmiths.prismatrix.pvp.MatchDraft;
 
 /** Per-frame bag passed into scene controllers from {@link PrismatrixGame}. */
 public final class SceneRuntime {
@@ -40,6 +41,10 @@ public final class SceneRuntime {
         game.setMenuOrbColors(palette);
     }
 
+    public MatchDraft matchDraft() {
+        return game.matchDraft();
+    }
+
     public boolean matchDraftTactician() {
         return game.matchDraftTactician();
     }
@@ -50,6 +55,14 @@ public final class SceneRuntime {
 
     public void setLastPvpTactician(boolean tactician) {
         game.setLastPvpTactician(tactician);
+    }
+
+    public void setLastPvpDraft(MatchDraft draft) {
+        game.setLastPvpDraft(draft);
+    }
+
+    public void resetMatchDraft() {
+        game.resetMatchDraft();
     }
 
     public void hopTo(SceneController next) {

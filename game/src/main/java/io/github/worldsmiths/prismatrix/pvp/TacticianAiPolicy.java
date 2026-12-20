@@ -43,14 +43,15 @@ public final class TacticianAiPolicy implements AiPolicy {
         }
 
         int gridSize = view.gridSize();
-        MatchRules rules = MatchRules.builder().gridSize(gridSize).build();
+        MatchRules rules =
+                MatchRules.builder().gridSize(gridSize).guessMirrors(view.guessMirrors()).build();
         List<BoardState> consistent = sampleConsistent(view, rules, random);
 
         Integer guessesLeft = view.guessesLeft();
         boolean canGuess = guessesLeft == null || guessesLeft > 0;
         // Guess only after evidence: empty log never pins uniqueness under MatchView constraints.
         if (canGuess && !view.fireLog().isEmpty() && !consistent.isEmpty()) {
-            BoardState unique = uniqueOrbHypothesis(consistent);
+            BoardState unique = uniqueWinHypothesis(consistent, view.guessMirrors());
             if (unique != null) {
                 return AiAction.guess(unique);
             }
@@ -119,17 +120,39 @@ public final class TacticianAiPolicy implements AiPolicy {
     }
 
     /**
-     * When every consistent sample shares the same Orbs Only orb triple, return one of them for
-     * Guess; otherwise null.
+     * Orbs Only: every sample shares the orb triple. GuessMirrors: every sample shares every
+     * cell, including mirrors. Returns one agreed board, or null when samples disagree.
      */
-    private static BoardState uniqueOrbHypothesis(List<BoardState> consistent) {
-        String key = orbKey(consistent.get(0));
+    static BoardState uniqueWinHypothesis(List<BoardState> consistent, boolean guessMirrors) {
+        if (consistent == null || consistent.isEmpty()) {
+            return null;
+        }
+        String key = guessMirrors ? layoutKey(consistent.get(0)) : orbKey(consistent.get(0));
         for (int i = 1; i < consistent.size(); i++) {
-            if (!key.equals(orbKey(consistent.get(i)))) {
+            String next =
+                    guessMirrors ? layoutKey(consistent.get(i)) : orbKey(consistent.get(i));
+            if (!key.equals(next)) {
                 return null;
             }
         }
         return consistent.get(0);
+    }
+
+    private static String layoutKey(BoardState board) {
+        StringBuilder sb = new StringBuilder(128);
+        int n = board.size();
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) {
+                PieceType piece = board.pieceAt(x, y);
+                sb.append(piece == null ? "." : piece.name())
+                        .append('@')
+                        .append(x)
+                        .append(',')
+                        .append(y)
+                        .append(';');
+            }
+        }
+        return sb.toString();
     }
 
     private static String orbKey(BoardState board) {

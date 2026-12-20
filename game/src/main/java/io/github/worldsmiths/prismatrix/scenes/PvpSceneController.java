@@ -1,6 +1,7 @@
 package io.github.worldsmiths.prismatrix.scenes;
 
 import io.github.worldsmiths.core.ui.UiBounds;
+import io.github.worldsmiths.prismatrix.pvp.MatchDraft;
 import io.github.worldsmiths.prismatrix.pvp.MatchKernel;
 import io.github.worldsmiths.prismatrix.pvp.MatchRules;
 import io.github.worldsmiths.prismatrix.pvp.NoviceAiPolicy;
@@ -52,10 +53,10 @@ public final class PvpSceneController implements SceneController {
     @Override
     public void onEnter(SceneRuntime runtime) {
         disposePlay();
-        boolean tactician = runtime.matchDraftTactician();
-        runtime.setLastPvpTactician(tactician);
-        MatchRules rules =
-                MatchRules.builder().orbColors(runtime.menuOrbColors()).build();
+        MatchDraft draft = runtime.matchDraft().snapshot();
+        runtime.setLastPvpDraft(draft);
+        boolean tactician = draft.tactician();
+        MatchRules rules = draft.toRules();
         kernel = new MatchKernel(rules, new Random());
         presentation =
                 new PvpPresentation(
@@ -64,7 +65,8 @@ public final class PvpSceneController implements SceneController {
                         SeatId.B,
                         tactician ? new TacticianAiPolicy() : new NoviceAiPolicy(),
                         runtime.services().d3(),
-                        new Random());
+                        new Random(),
+                        draft.history());
         chrome = new PvpChromeController(runtime.services().uiKit(), runtime.font());
         presentation.attachChrome(chrome);
         presentation.setOnLeavePlay(
@@ -88,6 +90,7 @@ public final class PvpSceneController implements SceneController {
         if (presentation == null || chrome == null) {
             return;
         }
+        presentation.updateTimers(delta);
         int[] logical = runtime.screenSize();
         int[] overlay = runtime.overlaySize();
         applyChromeViewport(runtime);

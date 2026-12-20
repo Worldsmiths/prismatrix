@@ -24,6 +24,9 @@ public final class MatchRules {
             Integer setupSeconds,
             Integer matchSeconds,
             OrbColorPalette.Id orbColors) {
+        if (gridSize != 6 && gridSize != 8) {
+            throw new IllegalArgumentException("gridSize must be 6 or 8");
+        }
         this.gridSize = gridSize;
         this.guessMirrors = guessMirrors;
         this.maxGuesses = maxGuesses;

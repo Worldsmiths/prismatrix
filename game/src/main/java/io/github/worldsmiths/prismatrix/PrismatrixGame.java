@@ -12,6 +12,7 @@ import io.github.worldsmiths.prismatrix.menu.AppSettings;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.MenuUiController;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
+import io.github.worldsmiths.prismatrix.pvp.MatchDraft;
 import io.github.worldsmiths.prismatrix.pvp.PvpPresentation;
 import io.github.worldsmiths.prismatrix.scenes.AppSettingsSceneController;
 import io.github.worldsmiths.prismatrix.scenes.HubSceneController;
@@ -46,8 +47,9 @@ public final class PrismatrixGame implements WorldsmithsGame {
     private SceneController sceneAtFrameStart;
 
     private OrbColorPalette.Id menuOrbColors = OrbColorPalette.Id.RED_YELLOW_BLUE;
-    private boolean matchDraftTactician;
+    private final MatchDraft matchDraft = MatchDraft.defaults();
     private boolean lastPvpTactician;
+    private MatchDraft lastPvpDraft = MatchDraft.defaults();
     private String selectedLevelPath = FIRST_LEVEL_PATH;
 
     private boolean oneKeyWasDown;
@@ -94,14 +96,19 @@ public final class PrismatrixGame implements WorldsmithsGame {
             throw new NullPointerException("palette");
         }
         menuOrbColors = palette;
+        matchDraft.setPalette(palette);
+    }
+
+    public MatchDraft matchDraft() {
+        return matchDraft;
     }
 
     public boolean matchDraftTactician() {
-        return matchDraftTactician;
+        return matchDraft.tactician();
     }
 
     public void setMatchDraftTactician(boolean tactician) {
-        matchDraftTactician = tactician;
+        matchDraft.setTactician(tactician);
     }
 
     boolean lastPvpTactician() {
@@ -110,6 +117,24 @@ public final class PrismatrixGame implements WorldsmithsGame {
 
     public void setLastPvpTactician(boolean tactician) {
         lastPvpTactician = tactician;
+    }
+
+    MatchDraft lastPvpDraft() {
+        return lastPvpDraft;
+    }
+
+    public void setLastPvpDraft(MatchDraft draft) {
+        if (draft == null) {
+            throw new NullPointerException("draft");
+        }
+        lastPvpDraft = draft.snapshot();
+        lastPvpTactician = lastPvpDraft.tactician();
+        menuOrbColors = lastPvpDraft.palette();
+    }
+
+    public void resetMatchDraft() {
+        matchDraft.resetToDefaults();
+        menuOrbColors = matchDraft.palette();
     }
 
     public MenuUiController menuUi() {
@@ -157,7 +182,8 @@ public final class PrismatrixGame implements WorldsmithsGame {
     }
 
     void enterPvpForTest(boolean tactician) {
-        matchDraftTactician = tactician;
+        matchDraft.resetToDefaults();
+        matchDraft.setTactician(tactician);
         hopTo(PvpSceneController.instance());
     }
 

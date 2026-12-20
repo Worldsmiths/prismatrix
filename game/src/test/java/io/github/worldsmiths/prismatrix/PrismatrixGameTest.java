@@ -19,7 +19,11 @@ import io.github.worldsmiths.prismatrix.menu.MatchSettings;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
 import io.github.worldsmiths.prismatrix.optics.Port;
 import io.github.worldsmiths.prismatrix.puzzle.PlacementBoard;
+import io.github.worldsmiths.prismatrix.pvp.EndReason;
+import io.github.worldsmiths.prismatrix.pvp.HistoryMode;
 import io.github.worldsmiths.prismatrix.pvp.MatchPhase;
+import io.github.worldsmiths.prismatrix.pvp.MatchRules;
+import io.github.worldsmiths.prismatrix.pvp.SeatId;
 import io.github.worldsmiths.prismatrix.pvp.PvpChromeUi;
 import io.github.worldsmiths.prismatrix.pvp.PvpPresentation;
 import io.github.worldsmiths.prismatrix.menu.MenuHub;
@@ -304,12 +308,219 @@ class PrismatrixGameTest {
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
         tapMenuButton(input, game, MatchSettings.ID_TACTICIAN);
-        tapMenuButton(input, game, MatchSettings.ID_COLORS);
+        activateMenuId(input, game, MatchSettings.ID_RGB);
         tapMenuButton(input, game, MatchSettings.ID_NOVICE);
 
         assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
         assertEquals(MenuPhase.MATCH_SETTINGS, game.menuPhase());
         assertEquals(OrbColorPalette.Id.RED_GREEN_BLUE, game.menuOrbColors());
+
+        game.dispose();
+    }
+
+    @Test
+    void defaultStartLaunchesClassicMatch() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        tapMenuButton(input, game, MatchSettings.ID_START);
+
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+        PvpPresentation presentation = game.pvpPresentationForTest();
+        MatchRules rules = presentation.rules();
+        assertEquals(false, game.lastPvpTactician());
+        assertEquals(OrbColorPalette.Id.RED_YELLOW_BLUE, rules.orbColors());
+        assertEquals(8, rules.gridSize());
+        assertEquals(false, rules.guessMirrors());
+        assertEquals(null, rules.maxGuesses());
+        assertEquals(null, rules.setupSeconds());
+        assertEquals(null, rules.matchSeconds());
+        assertEquals(HistoryMode.FULL, presentation.historyMode());
+        assertEquals(8, presentation.secretBoard().gridSize());
+
+        game.dispose();
+    }
+
+    @Test
+    void configuredStartLaunchesTheChosenMatch() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        activateMenuId(input, game, MatchSettings.ID_TACTICIAN);
+        activateMenuId(input, game, MatchSettings.ID_RGB);
+        activateMenuId(input, game, MatchSettings.ID_GRID_6);
+        activateMenuId(input, game, MatchSettings.ID_ORBS_AND_MIRRORS);
+        activateMenuId(input, game, MatchSettings.ID_GUESSES_3);
+        activateMenuId(input, game, MatchSettings.ID_SETUP_30);
+        activateMenuId(input, game, MatchSettings.ID_MATCH_3_MIN);
+        activateMenuId(input, game, MatchSettings.ID_HISTORY_BLIND);
+        activateMenuId(input, game, MatchSettings.ID_START);
+
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+        PvpPresentation presentation = game.pvpPresentationForTest();
+        MatchRules rules = presentation.rules();
+        assertEquals(true, game.lastPvpTactician());
+        assertEquals(OrbColorPalette.Id.RED_GREEN_BLUE, rules.orbColors());
+        assertEquals(6, rules.gridSize());
+        assertEquals(true, rules.guessMirrors());
+        assertEquals(Integer.valueOf(3), rules.maxGuesses());
+        assertEquals(Integer.valueOf(30), rules.setupSeconds());
+        assertEquals(Integer.valueOf(180), rules.matchSeconds());
+        assertEquals(HistoryMode.BLIND, presentation.historyMode());
+        assertEquals(6, presentation.secretBoard().gridSize());
+        assertEquals(6, presentation.deductionBoard().gridSize());
+
+        game.dispose();
+    }
+
+    @Test
+    void timedSetupForfeitsUnreadyHumanAfterAiReadyAtStart() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        activateMenuId(input, game, MatchSettings.ID_SETUP_30);
+        activateMenuId(input, game, MatchSettings.ID_START);
+
+        PvpPresentation presentation = game.pvpPresentationForTest();
+        assertEquals(MatchPhase.SETUP, presentation.kernelPhase());
+        assertTrue(presentation.aiReady(), "timed setup Readies the AI at match start");
+        assertFalse(presentation.humanReady());
+
+        game.update(30f);
+
+        presentation = game.pvpPresentationForTest();
+        assertEquals(MatchPhase.ENDED, presentation.kernelPhase());
+        assertEquals(EndReason.FORFEIT, presentation.endReason());
+        assertEquals(SeatId.A, presentation.forfeiter());
+
+        game.dispose();
+    }
+
+    @Test
+    void timedMatchForfeitsFromLiveKernelState() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        activateMenuId(input, game, MatchSettings.ID_MATCH_3_MIN);
+        activateMenuId(input, game, MatchSettings.ID_START);
+        fillClassic(game.pvpPresentationForTest().secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_READY);
+        reachOwnTurn(game, input);
+
+        game.update(180f);
+
+        PvpPresentation presentation = game.pvpPresentationForTest();
+        assertEquals(MatchPhase.ENDED, presentation.kernelPhase());
+        assertEquals(EndReason.FORFEIT, presentation.endReason());
+
+        game.dispose();
+    }
+
+    @Test
+    void guessAtBudgetZeroDisablesGuessAndLeavesFireLegal() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        activateMenuId(input, game, MatchSettings.ID_GUESSES_3);
+        activateMenuId(input, game, MatchSettings.ID_START);
+        fillClassic(game.pvpPresentationForTest().secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_READY);
+
+        for (int miss = 0; miss < 3; miss++) {
+            reachOwnTurn(game, input);
+            fillWrongGuess(game.pvpPresentationForTest().deductionBoard());
+            game.update(0.016f);
+            game.renderOverlay();
+            tapPvpChrome(input, game, PvpChromeUi.ID_GUESS);
+            pressKey(input, game, Key.ENTER);
+        }
+        reachOwnTurn(game, input);
+
+        PvpPresentation presentation = game.pvpPresentationForTest();
+        assertEquals(Integer.valueOf(0), presentation.guessesLeft());
+        assertFalse(presentation.chromeModel().canGuess, "Guess disables at budget 0");
+        presentation.practicePort(Port.of(Port.Side.T, 0, 8));
+        game.update(0.016f);
+        game.renderOverlay();
+        assertTrue(presentation.chromeModel().canFire, "Fire stays legal at guess budget 0");
+        tapPvpChrome(input, game, PvpChromeUi.ID_FIRE);
+        assertEquals(PvpPresentation.UiPhase.FIRE_RESULT, game.pvpPresentationForTest().uiPhase());
+
+        game.dispose();
+    }
+
+    @Test
+    void configuredMatchStaysPlayableThroughReadyFireAndLeave() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        activateMenuId(input, game, MatchSettings.ID_TACTICIAN);
+        activateMenuId(input, game, MatchSettings.ID_RGB);
+        activateMenuId(input, game, MatchSettings.ID_GRID_6);
+        activateMenuId(input, game, MatchSettings.ID_ORBS_AND_MIRRORS);
+        activateMenuId(input, game, MatchSettings.ID_GUESSES_3);
+        activateMenuId(input, game, MatchSettings.ID_HISTORY_LAST_3);
+        activateMenuId(input, game, MatchSettings.ID_START);
+
+        PvpPresentation presentation = game.pvpPresentationForTest();
+        assertEquals(6, presentation.secretBoard().gridSize());
+        assertEquals(HistoryMode.LAST_3, presentation.historyMode());
+        fillClassic6(presentation.secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_READY);
+        reachOwnTurn(game, input);
+        game.pvpPresentationForTest().practicePort(Port.of(Port.Side.T, 0, 6));
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_FIRE);
+        assertEquals(PvpPresentation.UiPhase.FIRE_RESULT, game.pvpPresentationForTest().uiPhase());
+        pressKey(input, game, Key.ENTER);
+        reachOwnTurn(game, input);
+        tapPvpChrome(input, game, PvpChromeUi.ID_LEAVE);
+
+        assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
+        assertEquals(MenuPhase.HUB, game.menuPhase());
+
+        game.dispose();
+    }
+
+    @Test
+    void untimedClassicDoesNotForfeitOnUpdate() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        tapMenuButton(input, game, MatchSettings.ID_START);
+        game.update(10_000f);
+
+        PvpPresentation presentation = game.pvpPresentationForTest();
+        assertEquals(MatchPhase.SETUP, presentation.kernelPhase());
+        assertEquals(null, presentation.endReason());
 
         game.dispose();
     }
@@ -358,7 +569,7 @@ class PrismatrixGameTest {
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
         assertEquals(OrbColorPalette.Id.RED_YELLOW_BLUE, game.menuOrbColors());
-        tapMenuButton(input, game, MatchSettings.ID_COLORS);
+        activateMenuId(input, game, MatchSettings.ID_RGB);
         assertEquals(OrbColorPalette.Id.RED_GREEN_BLUE, game.menuOrbColors());
         tapMenuButton(input, game, MatchSettings.ID_START);
 
@@ -408,7 +619,7 @@ class PrismatrixGameTest {
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
-        // Radio ring: Start → Novice → Tactician → Colors → Back. Selected Novice stays enabled.
+        // Radio ring: Start → Novice → Tactician → RYB → RGB. Selected Novice stays enabled.
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.ENTER);
@@ -422,14 +633,15 @@ class PrismatrixGameTest {
     }
 
     @Test
-    void focusActivateMatchColorsTogglesPaletteWithoutLeavingMenu() {
+    void focusActivateMatchRgbSelectsPaletteWithoutLeavingMenu() {
         FakeEngineServices services = bootServices(false);
         PrismatrixGame game = new PrismatrixGame();
         game.create(services);
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
-        // Radio ring keeps selected Novice focusable, so Colors is the third Tab.
+        // Radio ring keeps selected Novice focusable; RGB is the fourth Tab.
+        pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
@@ -443,25 +655,26 @@ class PrismatrixGameTest {
     }
 
     @Test
-    void focusActivateMatchColorsThenEnterOrSpaceStaysInMenu() {
+    void focusActivateMatchRgbThenEnterOrSpaceStaysInMenu() {
         FakeEngineServices services = bootServices(false);
         PrismatrixGame game = new PrismatrixGame();
         game.create(services);
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
-        // Radio ring: Start → Novice → Tactician → Colors → Back
+        // Radio ring: Start → Novice → Tactician → RYB → RGB
+        pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.ENTER);
         assertEquals(OrbColorPalette.Id.RED_GREEN_BLUE, game.menuOrbColors());
 
-        // Rebuild must not leave focus on Start; following Enter/Space must not commit PvP.
+        // In-place radio write must not leave focus on Start; following Enter/Space stay RGB.
         pressKey(input, game, Key.ENTER);
         assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
         assertEquals(MenuPhase.MATCH_SETTINGS, game.menuPhase());
-        assertEquals(OrbColorPalette.Id.RED_YELLOW_BLUE, game.menuOrbColors());
+        assertEquals(OrbColorPalette.Id.RED_GREEN_BLUE, game.menuOrbColors());
 
         pressKey(input, game, Key.SPACE);
         assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
@@ -480,7 +693,7 @@ class PrismatrixGameTest {
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
         tapMenuButton(input, game, MatchSettings.ID_TACTICIAN);
-        tapMenuButton(input, game, MatchSettings.ID_COLORS);
+        activateMenuId(input, game, MatchSettings.ID_RGB);
         tapMenuButton(input, game, MatchSettings.ID_START);
 
         assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
@@ -922,7 +1135,28 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_START, 40f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_NOVICE, 48f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_TACTICIAN, 72f);
-        uiKit.seedMeasureAdvance(MatchSettings.LABEL_COLORS, 48f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_RYB, 32f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_RGB, 32f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_GRID_8, 32f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_GRID_6, 32f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_ORBS_ONLY, 72f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_ORBS_AND_MIRRORS, 112f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_UNLIMITED, 72f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_GUESSES_5, 16f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_OFF, 24f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_SETUP_30, 32f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_MATCH_3_MIN, 40f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_FULL, 32f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_LAST_3, 48f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_BLIND, 40f);
+        uiKit.seedMeasureAdvance(MatchSettings.CAP_OPPONENT, 64f);
+        uiKit.seedMeasureAdvance(MatchSettings.CAP_PALETTE, 56f);
+        uiKit.seedMeasureAdvance(MatchSettings.CAP_BOARD, 40f);
+        uiKit.seedMeasureAdvance(MatchSettings.CAP_WIN, 24f);
+        uiKit.seedMeasureAdvance(MatchSettings.CAP_GUESSES, 56f);
+        uiKit.seedMeasureAdvance(MatchSettings.CAP_SETUP, 80f);
+        uiKit.seedMeasureAdvance(MatchSettings.CAP_MATCH, 80f);
+        uiKit.seedMeasureAdvance(MatchSettings.CAP_HISTORY, 56f);
         uiKit.seedMeasureAdvance(PvpChromeUi.HUD_STATUS_PLACEHOLDER, 120f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_READY, 48f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FIRE, 32f);
@@ -934,6 +1168,12 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FORWARD, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_BACK, 16f);
         uiKit.seedMeasureAdvance(PuzzleChrome.LABEL_VERIFY, 48f);
+    }
+
+    private static void activateMenuId(FakeInput input, PrismatrixGame game, String leafId) {
+        game.renderOverlay();
+        game.menuUi().focusOn(leafId);
+        pressKey(input, game, Key.ENTER);
     }
 
     private static void tapMenuButton(FakeInput input, PrismatrixGame game, String leafId) {
@@ -985,6 +1225,26 @@ class PrismatrixGameTest {
         board.place(4, 0, PieceType.FORWARD);
         board.place(5, 0, PieceType.BACK);
         board.place(6, 0, PieceType.BACK);
+    }
+
+    private static void fillClassic6(PlacementBoard board) {
+        board.place(0, 0, PieceType.ORB_1);
+        board.place(1, 0, PieceType.ORB_2);
+        board.place(2, 0, PieceType.ORB_3);
+        board.place(3, 0, PieceType.FORWARD);
+        board.place(4, 0, PieceType.FORWARD);
+        board.place(5, 0, PieceType.BACK);
+        board.place(0, 1, PieceType.BACK);
+    }
+
+    private static void fillWrongGuess(PlacementBoard board) {
+        board.place(0, 1, PieceType.ORB_1);
+        board.place(1, 1, PieceType.ORB_2);
+        board.place(2, 1, PieceType.ORB_3);
+        board.place(3, 1, PieceType.FORWARD);
+        board.place(4, 1, PieceType.FORWARD);
+        board.place(5, 1, PieceType.BACK);
+        board.place(6, 1, PieceType.BACK);
     }
 
     private static void tapPvpChrome(FakeInput input, PrismatrixGame game, String leafId) {

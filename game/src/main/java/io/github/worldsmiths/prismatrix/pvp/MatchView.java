@@ -13,6 +13,7 @@ public final class MatchView {
     private final MatchPhase phase;
     private final SeatId activeSeat;
     private final int gridSize;
+    private final boolean guessMirrors;
     private final List<ObservedShot> fireLog;
     private final FireObservation lastFirerFire;
     private final FireObservation lastOwnerFire;
@@ -27,10 +28,33 @@ public final class MatchView {
             FireObservation lastFirerFire,
             FireObservation lastOwnerFire,
             Integer guessesLeft) {
+        this(
+                viewer,
+                phase,
+                activeSeat,
+                gridSize,
+                false,
+                fireLog,
+                lastFirerFire,
+                lastOwnerFire,
+                guessesLeft);
+    }
+
+    MatchView(
+            SeatId viewer,
+            MatchPhase phase,
+            SeatId activeSeat,
+            int gridSize,
+            boolean guessMirrors,
+            List<ObservedShot> fireLog,
+            FireObservation lastFirerFire,
+            FireObservation lastOwnerFire,
+            Integer guessesLeft) {
         this.viewer = viewer;
         this.phase = phase;
         this.activeSeat = activeSeat;
         this.gridSize = gridSize;
+        this.guessMirrors = guessMirrors;
         this.fireLog = fireLog;
         this.lastFirerFire = lastFirerFire;
         this.lastOwnerFire = lastOwnerFire;
@@ -52,6 +76,11 @@ public final class MatchView {
     /** Board size from match rules (not a secret). */
     public int gridSize() {
         return gridSize;
+    }
+
+    /** Win condition from match rules (not a secret). */
+    public boolean guessMirrors() {
+        return guessMirrors;
     }
 
     /** Viewer's own firer shot log. */

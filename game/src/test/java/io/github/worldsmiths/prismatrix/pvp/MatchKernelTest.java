@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.worldsmiths.prismatrix.optics.BoardState;
@@ -13,6 +14,38 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class MatchKernelTest {
+
+    @Test
+    void refusesGridSizesOtherThanSixAndEight() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> MatchRules.builder().gridSize(7).build());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> MatchRules.builder().gridSize(10).build());
+        assertEquals(6, MatchRules.builder().gridSize(6).build().gridSize());
+        assertEquals(8, MatchRules.builder().gridSize(8).build().gridSize());
+    }
+
+    @Test
+    void sixBySixStillRequiresClassicThreeOrbsAndFourMirrors() {
+        MatchRules rules = MatchRules.builder().gridSize(6).build();
+        MatchKernel kernel = new MatchKernel(rules, new Random(1L));
+        BoardState incomplete =
+                BoardState.builder(6)
+                        .place(0, 0, PieceType.ORB_1)
+                        .place(1, 0, PieceType.ORB_2)
+                        .place(2, 0, PieceType.ORB_3)
+                        .place(3, 0, PieceType.FORWARD)
+                        .build();
+        BoardState complete = classicBoard6();
+
+        assertFalse(kernel.ready(SeatId.A, incomplete).accepted());
+        assertTrue(kernel.ready(SeatId.A, complete).accepted());
+        assertTrue(kernel.ready(SeatId.B, complete).accepted());
+        assertEquals(MatchPhase.PLAYING, kernel.phase());
+        assertEquals(6, kernel.viewFor(SeatId.A).gridSize());
+    }
 
     @Test
     void refusesReadyWhenInventoryIncomplete() {
@@ -107,6 +140,18 @@ class MatchKernelTest {
         assertEquals(MatchPhase.PLAYING, kernel.phase());
         assertEquals(active, kernel.activeSeat());
         assertNull(kernel.endReason());
+    }
+
+    private static BoardState classicBoard6() {
+        return BoardState.builder(6)
+                .place(0, 0, PieceType.ORB_1)
+                .place(1, 0, PieceType.ORB_2)
+                .place(2, 0, PieceType.ORB_3)
+                .place(3, 0, PieceType.FORWARD)
+                .place(4, 0, PieceType.FORWARD)
+                .place(5, 0, PieceType.BACK)
+                .place(0, 1, PieceType.BACK)
+                .build();
     }
 
     private static BoardState classicBoard() {

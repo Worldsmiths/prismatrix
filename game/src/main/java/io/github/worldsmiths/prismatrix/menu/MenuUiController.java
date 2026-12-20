@@ -6,13 +6,13 @@ import io.github.worldsmiths.core.Localization;
 import io.github.worldsmiths.core.Save;
 import io.github.worldsmiths.core.ui.Focusable;
 import io.github.worldsmiths.core.ui.Insets;
-import io.github.worldsmiths.core.ui.RadioGroup;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiHit;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.UiNode;
 import io.github.worldsmiths.prismatrix.PlayMetrics;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
+import io.github.worldsmiths.prismatrix.pvp.MatchDraft;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -26,7 +26,7 @@ public final class MenuUiController {
     private final Font measureFont;
     private final Map<String, UiNode> controlsById = new HashMap<String, UiNode>();
     private AppSettings.SettingsLeaves settingsLeaves;
-    private RadioGroup matchTier;
+    private MatchSettings.MatchLeaves matchLeaves;
     private int viewportWidth = 800;
     private int viewportHeight = 600;
     private Insets viewportInsets = Insets.ZERO;
@@ -52,23 +52,32 @@ public final class MenuUiController {
         viewportInsets = PlayMetrics.hostInsets(hostInsets);
     }
 
-    /**
-     * Clears kit and rebuilds leaves for {@code phase}. {@code matchPalette} and {@code
-     * matchDraftTactician} feed Match settings exclusive tier leaves when phase is
-     * {@link MenuPhase#MATCH_SETTINGS}.
-     */
     public void rebuild(
             MenuPhase phase,
             OrbColorPalette.Id matchPalette,
             boolean matchDraftTactician,
             Localization localization,
             Save save) {
+        MatchDraft draft = MatchDraft.defaults();
+        if (matchPalette != null) {
+            draft.setPalette(matchPalette);
+        }
+        draft.setTactician(matchDraftTactician);
+        rebuild(phase, draft, localization, save);
+    }
+
+    /**
+     * Clears kit and rebuilds leaves for {@code phase}. {@code matchDraft} feeds Match settings
+     * exclusive radios when phase is {@link MenuPhase#MATCH_SETTINGS}.
+     */
+    public void rebuild(
+            MenuPhase phase, MatchDraft matchDraft, Localization localization, Save save) {
         if (phase == null) {
             throw new NullPointerException("phase");
         }
         controlsById.clear();
         settingsLeaves = null;
-        matchTier = null;
+        matchLeaves = null;
         kit.clear();
         PlayMetrics.bindOverlayKit(kit, viewportWidth, viewportHeight, viewportInsets);
         kit.bindMeasure(measureFont);
@@ -80,7 +89,7 @@ public final class MenuUiController {
                 rememberWorld(WorldSelect.build(kit));
                 break;
             case MATCH_SETTINGS:
-                rememberMatch(MatchSettings.build(kit, matchPalette, matchDraftTactician));
+                rememberMatch(MatchSettings.build(kit, matchDraft));
                 break;
             case APP_SETTINGS:
                 if (localization == null || save == null) {
@@ -97,7 +106,7 @@ public final class MenuUiController {
     public void clear() {
         controlsById.clear();
         settingsLeaves = null;
-        matchTier = null;
+        matchLeaves = null;
         kit.clear();
     }
 
@@ -139,9 +148,29 @@ public final class MenuUiController {
         }
     }
 
+    /** Selects Match radios from {@code draft} without rebuilding the kit. */
+    public void applyMatchDraft(MatchDraft draft) {
+        if (matchLeaves == null) {
+            return;
+        }
+        MatchSettings.applyDraft(
+                matchLeaves.tier,
+                matchLeaves.palette,
+                matchLeaves.grid,
+                matchLeaves.win,
+                matchLeaves.guesses,
+                matchLeaves.setup,
+                matchLeaves.matchClock,
+                matchLeaves.history,
+                draft);
+    }
+
     /** Selects the Match Novice/Tactician radio without rebuilding the kit. */
     public void applyMatchDraftTactician(boolean draftTactician) {
-        MatchSettings.applyExclusiveTier(matchTier, draftTactician);
+        if (matchLeaves == null) {
+            return;
+        }
+        MatchSettings.applyExclusiveTier(matchLeaves.tier, draftTactician);
     }
 
     /** Activates the focused enabled control and returns its id, or null if none. */
@@ -183,11 +212,26 @@ public final class MenuUiController {
     }
 
     private void rememberMatch(MatchSettings.MatchLeaves leaves) {
-        matchTier = leaves.tier;
+        matchLeaves = leaves;
         controlsById.put(leaves.start.id(), leaves.start);
         controlsById.put(leaves.novice.id(), leaves.novice);
         controlsById.put(leaves.tactician.id(), leaves.tactician);
-        controlsById.put(leaves.colors.id(), leaves.colors);
+        controlsById.put(leaves.ryb.id(), leaves.ryb);
+        controlsById.put(leaves.rgb.id(), leaves.rgb);
+        controlsById.put(leaves.grid8.id(), leaves.grid8);
+        controlsById.put(leaves.grid6.id(), leaves.grid6);
+        controlsById.put(leaves.orbsOnly.id(), leaves.orbsOnly);
+        controlsById.put(leaves.orbsAndMirrors.id(), leaves.orbsAndMirrors);
+        controlsById.put(leaves.guessesUnlimited.id(), leaves.guessesUnlimited);
+        controlsById.put(leaves.guesses3.id(), leaves.guesses3);
+        controlsById.put(leaves.guesses5.id(), leaves.guesses5);
+        controlsById.put(leaves.setupOff.id(), leaves.setupOff);
+        controlsById.put(leaves.setup30.id(), leaves.setup30);
+        controlsById.put(leaves.matchOff.id(), leaves.matchOff);
+        controlsById.put(leaves.match3Min.id(), leaves.match3Min);
+        controlsById.put(leaves.historyFull.id(), leaves.historyFull);
+        controlsById.put(leaves.historyLast3.id(), leaves.historyLast3);
+        controlsById.put(leaves.historyBlind.id(), leaves.historyBlind);
         controlsById.put(leaves.back.id(), leaves.back);
     }
 

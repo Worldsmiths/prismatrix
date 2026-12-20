@@ -100,6 +100,7 @@ public final class MatchKernel {
                 phase,
                 activeSeat,
                 rules.gridSize(),
+                rules.guessMirrors(),
                 seat.fireLog(),
                 lastFirerFire,
                 ownerFire,

@@ -47,6 +47,7 @@ public final class PvpPresentation {
     private final AiPolicy ai;
     private final Random random;
     private final BoardView boardView;
+    private final HistoryMode historyMode;
 
     private final PlacementBoard secretBoard;
     private final PlacementBoard deductionBoard;
@@ -75,6 +76,17 @@ public final class PvpPresentation {
             AiPolicy ai,
             D3 d3,
             Random random) {
+        this(kernel, humanSeat, aiSeat, ai, d3, random, HistoryMode.FULL);
+    }
+
+    public PvpPresentation(
+            MatchKernel kernel,
+            SeatId humanSeat,
+            SeatId aiSeat,
+            AiPolicy ai,
+            D3 d3,
+            Random random,
+            HistoryMode historyMode) {
         if (kernel == null) {
             throw new IllegalArgumentException("kernel must not be null");
         }
@@ -95,13 +107,51 @@ public final class PvpPresentation {
         this.aiSeat = aiSeat;
         this.ai = ai;
         this.random = random;
+        this.historyMode = historyMode == null ? HistoryMode.FULL : historyMode;
         int n = kernel.rules().gridSize();
         this.secretBoard = PlacementBoard.classic(n);
         this.deductionBoard = PlacementBoard.classic(n);
         this.colorPalette = kernel.rules().orbColorPalette();
         this.boardView = new BoardView(d3, n);
         this.boardView.setColorPalette(colorPalette);
+        if (kernel.rules().timedSetup()) {
+            readyAiIfNeeded();
+        }
         syncPhaseFromKernel();
+    }
+
+    /** Advance setup/match clocks from the live match. */
+    public void updateTimers(float deltaSeconds) {
+        kernel.update(deltaSeconds);
+        syncPhaseFromKernel();
+    }
+
+    public EndReason endReason() {
+        return kernel.endReason();
+    }
+
+    public SeatId forfeiter() {
+        return kernel.forfeiter();
+    }
+
+    public boolean humanReady() {
+        return kernel.seat(humanSeat).ready();
+    }
+
+    public boolean aiReady() {
+        return kernel.seat(aiSeat).ready();
+    }
+
+    public MatchRules rules() {
+        return kernel.rules();
+    }
+
+    public HistoryMode historyMode() {
+        return historyMode;
+    }
+
+    public Integer guessesLeft() {
+        return kernel.viewFor(humanSeat).guessesLeft();
     }
 
     public void attachChrome(PvpChromeController controller) {
@@ -198,7 +248,11 @@ public final class PvpPresentation {
                         && secretBoard.isCompleteClassic()
                         && !kernel.seat(humanSeat).ready();
         boolean canFire = uiPhase == UiPhase.OWN_TURN && selectedPort != null;
-        boolean canGuess = uiPhase == UiPhase.OWN_TURN && deductionBoard.isCompleteClassic();
+        Integer guessesLeft = kernel.viewFor(humanSeat).guessesLeft();
+        boolean canGuess =
+                uiPhase == UiPhase.OWN_TURN
+                        && deductionBoard.isCompleteClassic()
+                        && (guessesLeft == null || guessesLeft.intValue() > 0);
         return PvpChromeUi.Model.forPresentation(
                 this, canReady, canFire, canGuess, tray);
     }
@@ -393,8 +447,7 @@ public final class PvpPresentation {
             return;
         }
         if (!kernel.seat(aiSeat).ready()) {
-            BoardState setup = ai.proposeSetup(kernel.rules(), random);
-            kernel.ready(aiSeat, setup);
+            readyAiIfNeeded();
             syncPhaseFromKernel();
             return;
         }
@@ -543,14 +596,21 @@ public final class PvpPresentation {
         }
     }
 
+    private void readyAiIfNeeded() {
+        if (kernel.phase() != MatchPhase.SETUP || kernel.seat(aiSeat).ready()) {
+            return;
+        }
+        BoardState setup = ai.proposeSetup(kernel.rules(), random);
+        kernel.ready(aiSeat, setup);
+    }
+
     private void tryReady() {
         if (!secretBoard.isCompleteClassic() || kernel.seat(humanSeat).ready()) {
             return;
         }
         MatchActionResult result = kernel.ready(humanSeat, secretBoard.toBoardState());
-        if (result.accepted() && !kernel.seat(aiSeat).ready()) {
-            BoardState aiSetup = ai.proposeSetup(kernel.rules(), random);
-            kernel.ready(aiSeat, aiSetup);
+        if (result.accepted()) {
+            readyAiIfNeeded();
         }
         clearPractice();
         aiActedThisTurn = false;
