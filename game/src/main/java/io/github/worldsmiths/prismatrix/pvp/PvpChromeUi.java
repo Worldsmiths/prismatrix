@@ -4,6 +4,7 @@ import io.github.worldsmiths.core.EngineException;
 import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.HBox;
+import io.github.worldsmiths.core.ui.Label;
 import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.VBox;
@@ -86,70 +87,73 @@ public final class PvpChromeUi {
         }
         kit.setTheme(Theme.defaults());
         // Status rides in the same bottom-anchored VBox as Ready/tray (not a top Panel root that
-        // would sit over the board ports).
+        // would sit over the board ports). The tree is retained; later frames call apply().
         VBox root = kit.vbox(ID_ROOT);
-        root.add(kit.label(ID_HUD_STATUS, model.statusLine()));
+        Label status = kit.label(ID_HUD_STATUS, model.statusLine());
+        root.add(status);
 
         Button leave = kit.button(ID_LEAVE, LABEL_LEAVE);
         root.add(leave);
         kit.focusScope().add(leave);
 
         HBox actions = kit.hbox(ID_ACTIONS);
-        Button ready = null;
-        Button fire = null;
-        Button guess = null;
+        Button ready = kit.button(ID_READY, LABEL_READY);
+        actions.add(ready);
+        kit.focusScope().add(ready);
+        Button fire = kit.button(ID_FIRE, LABEL_FIRE);
+        actions.add(fire);
+        kit.focusScope().add(fire);
+        Button guess = kit.button(ID_GUESS, LABEL_GUESS);
+        actions.add(guess);
+        kit.focusScope().add(guess);
+        root.add(actions);
 
+        HBox tray = kit.hbox(ID_TRAY);
+        Button orb1 = kit.button(ID_TRAY_ORB_1, LABEL_ORB_1);
+        tray.add(orb1);
+        Button orb2 = kit.button(ID_TRAY_ORB_2, LABEL_ORB_2);
+        tray.add(orb2);
+        Button orb3 = kit.button(ID_TRAY_ORB_3, LABEL_ORB_3);
+        tray.add(orb3);
+        Button forward = kit.button(ID_TRAY_FORWARD, LABEL_FORWARD);
+        tray.add(forward);
+        Button back = kit.button(ID_TRAY_BACK, LABEL_BACK);
+        tray.add(back);
+        kit.focusScope().add(orb1);
+        kit.focusScope().add(orb2);
+        kit.focusScope().add(orb3);
+        kit.focusScope().add(forward);
+        kit.focusScope().add(back);
+        root.add(tray);
+
+        ChromeLeaves leaves =
+                new ChromeLeaves(
+                        status, actions, tray, leave, ready, fire, guess, orb1, orb2, orb3, forward, back);
+        apply(leaves, model);
+        return leaves;
+    }
+
+    /** Updates HUD text, verb enabled state, and phase/tray visibility without rebuilding. */
+    public static void apply(ChromeLeaves leaves, Model model) {
+        if (leaves == null || model == null) {
+            throw new NullPointerException();
+        }
+        leaves.status.text(model.statusLine());
         boolean setup = model.phase == PvpPresentation.UiPhase.SETUP;
         boolean ownTurn = model.phase == PvpPresentation.UiPhase.OWN_TURN;
-
-        if (setup) {
-            ready = kit.button(ID_READY, LABEL_READY);
-            ready.enabled(model.canReady);
-            actions.add(ready);
-            kit.focusScope().add(ready);
-        }
-        if (ownTurn) {
-            fire = kit.button(ID_FIRE, LABEL_FIRE);
-            fire.enabled(model.canFire);
-            actions.add(fire);
-            guess = kit.button(ID_GUESS, LABEL_GUESS);
-            guess.enabled(model.canGuess);
-            actions.add(guess);
-            kit.focusScope().add(fire);
-            kit.focusScope().add(guess);
-        }
-
-        Button orb1 = null;
-        Button orb2 = null;
-        Button orb3 = null;
-        Button forward = null;
-        Button back = null;
-        if (model.showTray) {
-            HBox tray = kit.hbox(ID_TRAY);
-            orb1 = kit.button(ID_TRAY_ORB_1, LABEL_ORB_1);
-            tray.add(orb1);
-            orb2 = kit.button(ID_TRAY_ORB_2, LABEL_ORB_2);
-            tray.add(orb2);
-            orb3 = kit.button(ID_TRAY_ORB_3, LABEL_ORB_3);
-            tray.add(orb3);
-            forward = kit.button(ID_TRAY_FORWARD, LABEL_FORWARD);
-            tray.add(forward);
-            back = kit.button(ID_TRAY_BACK, LABEL_BACK);
-            tray.add(back);
-            kit.focusScope().add(orb1);
-            kit.focusScope().add(orb2);
-            kit.focusScope().add(orb3);
-            kit.focusScope().add(forward);
-            kit.focusScope().add(back);
-            if (setup || ownTurn) {
-                root.add(actions);
-            }
-            root.add(tray);
-        } else if (setup || ownTurn) {
-            root.add(actions);
-        }
-
-        return new ChromeLeaves(leave, ready, fire, guess, orb1, orb2, orb3, forward, back);
+        leaves.ready.visible(setup);
+        leaves.ready.enabled(model.canReady);
+        leaves.fire.visible(ownTurn);
+        leaves.fire.enabled(model.canFire);
+        leaves.guess.visible(ownTurn);
+        leaves.guess.enabled(model.canGuess);
+        leaves.actions.visible(setup || ownTurn);
+        leaves.tray.visible(model.showTray);
+        leaves.trayOrb1.visible(model.showTray);
+        leaves.trayOrb2.visible(model.showTray);
+        leaves.trayOrb3.visible(model.showTray);
+        leaves.trayForward.visible(model.showTray);
+        leaves.trayBack.visible(model.showTray);
     }
 
     /** View-model for one chrome rebuild (phase, verbs, HUD readout). */
@@ -276,6 +280,9 @@ public final class PvpChromeUi {
     }
 
     public static final class ChromeLeaves {
+        public final Label status;
+        public final HBox actions;
+        public final HBox tray;
         public final Button leave;
         public final Button ready;
         public final Button fire;
@@ -287,6 +294,9 @@ public final class PvpChromeUi {
         public final Button trayBack;
 
         ChromeLeaves(
+                Label status,
+                HBox actions,
+                HBox tray,
                 Button leave,
                 Button ready,
                 Button fire,
@@ -296,6 +306,9 @@ public final class PvpChromeUi {
                 Button trayOrb3,
                 Button trayForward,
                 Button trayBack) {
+            this.status = status;
+            this.actions = actions;
+            this.tray = tray;
             this.leave = leave;
             this.ready = ready;
             this.fire = fire;

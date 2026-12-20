@@ -27,7 +27,7 @@ abstract class MenuSceneController implements SceneController {
     public final void renderOverlay(SceneRuntime runtime) {
         MenuUiController ui = menuUi(runtime);
         int[] size = runtime.overlaySize();
-        ui.setViewport(size[0], size[1]);
+        ui.setViewport(size[0], size[1], runtime.overlayInsets());
         ui.draw(runtime.services().draw2d(), runtime.font());
     }
 

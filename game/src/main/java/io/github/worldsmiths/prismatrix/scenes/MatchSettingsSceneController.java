@@ -37,7 +37,7 @@ public final class MatchSettingsSceneController extends MenuSceneController {
     @Override
     protected void rebuildMenu(SceneRuntime runtime, MenuUiController ui) {
         int[] size = runtime.overlaySize();
-        ui.setViewport(size[0], size[1]);
+        ui.setViewport(size[0], size[1], runtime.overlayInsets());
         ui.rebuild(
                 MenuPhase.MATCH_SETTINGS,
                 runtime.menuOrbColors(),
@@ -76,7 +76,7 @@ public final class MatchSettingsSceneController extends MenuSceneController {
 
     private static void rebuildMatch(SceneRuntime runtime, MenuUiController ui) {
         int[] size = runtime.overlaySize();
-        ui.setViewport(size[0], size[1]);
+        ui.setViewport(size[0], size[1], runtime.overlayInsets());
         ui.rebuild(
                 MenuPhase.MATCH_SETTINGS,
                 runtime.menuOrbColors(),

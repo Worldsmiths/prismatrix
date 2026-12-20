@@ -23,21 +23,25 @@ class MatchSettingsTest {
     }
 
     @Test
-    void buildDisablesSelectedNoviceByDefault() {
+    void buildKeepsSelectedNoviceEnabledAndLabeledByDefault() {
         FakeUiKit kit = new FakeUiKit();
         seedMeasures(kit);
 
         MatchSettings.MatchLeaves leaves =
                 MatchSettings.build(kit, OrbColorPalette.Id.RED_YELLOW_BLUE, false);
 
-        assertFalse(leaves.novice.enabled());
+        assertTrue(leaves.novice.enabled());
         assertTrue(leaves.tactician.enabled());
+        assertTrue(leaves.novice.selected());
+        assertFalse(leaves.tactician.selected());
+        assertEquals(MatchSettings.LABEL_NOVICE, leaves.novice.label());
+        assertEquals(MatchSettings.ID_NOVICE, leaves.tier.selectedId());
         assertTrue(leaves.start.enabled());
         assertTrue(leaves.colors.enabled());
     }
 
     @Test
-    void buildDisablesSelectedTacticianWhenDraftTrue() {
+    void buildKeepsSelectedTacticianEnabledWhenDraftTrue() {
         FakeUiKit kit = new FakeUiKit();
         seedMeasures(kit);
 
@@ -45,20 +49,26 @@ class MatchSettingsTest {
                 MatchSettings.build(kit, OrbColorPalette.Id.RED_GREEN_BLUE, true);
 
         assertTrue(leaves.novice.enabled());
-        assertFalse(leaves.tactician.enabled());
+        assertTrue(leaves.tactician.enabled());
+        assertFalse(leaves.novice.selected());
+        assertTrue(leaves.tactician.selected());
+        assertEquals(MatchSettings.LABEL_TACTICIAN, leaves.tactician.label());
+        assertEquals(MatchSettings.ID_TACTICIAN, leaves.tier.selectedId());
     }
 
     @Test
-    void applyExclusiveTierFlipsXorEnabledState() {
+    void applyExclusiveTierSelectsTacticianWithoutDisablingIt() {
         FakeUiKit kit = new FakeUiKit();
         seedMeasures(kit);
         MatchSettings.MatchLeaves leaves =
                 MatchSettings.build(kit, OrbColorPalette.Id.RED_YELLOW_BLUE, false);
 
-        MatchSettings.applyExclusiveTier(leaves.novice, leaves.tactician, true);
+        MatchSettings.applyExclusiveTier(leaves.tier, true);
 
         assertTrue(leaves.novice.enabled());
-        assertFalse(leaves.tactician.enabled());
+        assertTrue(leaves.tactician.enabled());
+        assertTrue(leaves.tactician.selected());
+        assertEquals(MatchSettings.ID_TACTICIAN, leaves.tier.selectedId());
     }
 
     private static void seedMeasures(FakeUiKit kit) {

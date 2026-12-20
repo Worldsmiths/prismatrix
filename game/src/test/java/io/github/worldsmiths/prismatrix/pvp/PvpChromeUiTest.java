@@ -1,6 +1,7 @@
 package io.github.worldsmiths.prismatrix.pvp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.worldsmiths.core.FakeEngineServices;
@@ -57,6 +58,30 @@ class PvpChromeUiTest {
     }
 
     @Test
+    void hudPhaseAndTrayChangesKeepTheExistingChromeTree() {
+        PvpChromeUi.Model setup =
+                model(PvpPresentation.UiPhase.SETUP, true, false, false, true);
+        seedStatusLine(uiKit, setup);
+        chrome.setViewport(360, 640);
+        chrome.sync(setup);
+        chrome.draw(services.draw2d(), font);
+
+        PvpChromeUi.Model ownTurn =
+                model(PvpPresentation.UiPhase.OWN_TURN, false, true, true, true);
+        seedStatusLine(uiKit, ownTurn);
+        uiKit.clearCommands();
+        chrome.sync(ownTurn);
+        chrome.draw(services.draw2d(), font);
+
+        assertFalse(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, PvpChromeUi.ID_LEAVE),
+                "phase and HUD changes update chrome in place");
+        assertFalse(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.DISPOSE, PvpChromeUi.ID_LEAVE),
+                "phase change must not kit.clear the retained tree");
+    }
+
+    @Test
     void setupTrayAndReadySitAtBottomCenterOnPhoneLogicalSize() {
         chrome.setViewport(360, 640);
         PvpChromeUi.Model model =
@@ -75,7 +100,7 @@ class PvpChromeUiTest {
                 "tray must sit in bottom half (was y=" + orb1.y + "), not over the board");
         float midX = 180f;
         assertTrue(
-                Math.abs(ready.centerX() - midX) < 120f,
+                Math.abs(ready.centerX() - midX) < 140f,
                 "Ready should be near horizontal center (cx=" + ready.centerX() + ")");
         assertTrue(
                 Math.abs(orb1.centerX() - midX) < 160f

@@ -2,6 +2,8 @@ package io.github.worldsmiths.prismatrix.scenes;
 
 import io.github.worldsmiths.core.EngineServices;
 import io.github.worldsmiths.core.Font;
+import io.github.worldsmiths.core.ui.Insets;
+import io.github.worldsmiths.prismatrix.PlayMetrics;
 import io.github.worldsmiths.prismatrix.PrismatrixGame;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 
@@ -60,5 +62,13 @@ public final class SceneRuntime {
 
     public int[] overlaySize() {
         return game.overlaySize();
+    }
+
+    /** Host cutout clearance in the same pixels as {@link #overlaySize()}. */
+    public Insets overlayInsets() {
+        if (services.graphics() == null) {
+            return Insets.ZERO;
+        }
+        return PlayMetrics.hostInsets(services.graphics().safeInsets());
     }
 }

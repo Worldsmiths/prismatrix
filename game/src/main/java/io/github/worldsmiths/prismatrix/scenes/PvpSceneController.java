@@ -119,7 +119,7 @@ public final class PvpSceneController implements SceneController {
 
     private void applyChromeViewport(SceneRuntime runtime) {
         int[] overlay = runtime.overlaySize();
-        chrome.setViewport(overlay[0], overlay[1]);
+        chrome.setViewport(overlay[0], overlay[1], runtime.overlayInsets());
     }
 
     private void disposePlay() {

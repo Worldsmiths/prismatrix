@@ -408,7 +408,7 @@ class PrismatrixGameTest {
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
-        // Focus ring: Start → Novice → Tactician → Colors → Back
+        // Radio ring: Start → Novice → Tactician → Colors → Back. Selected Novice stays enabled.
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.ENTER);
@@ -429,6 +429,7 @@ class PrismatrixGameTest {
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        // Radio ring keeps selected Novice focusable, so Colors is the third Tab.
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
@@ -449,7 +450,7 @@ class PrismatrixGameTest {
         FakeInput input = services.input();
 
         game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
-        // Focus ring: Start → Novice → Tactician → Colors → Back
+        // Radio ring: Start → Novice → Tactician → Colors → Back
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
         pressKey(input, game, Key.TAB);
@@ -706,6 +707,38 @@ class PrismatrixGameTest {
         assertFalse(
                 containsCommand(kit.commands(), FakeUiKit.Command.Kind.CREATE, PvpChromeUi.ID_LEAVE),
                 "later PvP frames keep the existing chrome tree");
+
+        game.dispose();
+    }
+
+    @Test
+    void sceneLoopPvpLeaveActivatesWhenHudChangesBetweenPressAndRelease() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.enterPvpForTest(false);
+        game.renderOverlay();
+        game.update(0.016f);
+        UiBounds leave = game.pvpChromeButtonBounds(PvpChromeUi.ID_LEAVE);
+        input.tap((int) leave.centerX(), (int) leave.centerY());
+        game.update(0.016f);
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+        input.beginFrame();
+
+        assertEquals(
+                io.github.worldsmiths.prismatrix.puzzle.PlaceResult.OK,
+                game.pvpPresentationForTest().secretBoard().place(0, 0, PieceType.ORB_1));
+
+        input.beginFrame();
+        input.release();
+        game.update(0.016f);
+        game.renderOverlay();
+
+        assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
+        assertEquals(MenuPhase.HUB, game.menuPhase());
 
         game.dispose();
     }

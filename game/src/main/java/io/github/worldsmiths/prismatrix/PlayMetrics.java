@@ -27,22 +27,22 @@ public final class PlayMetrics {
     }
 
     /**
-     * Overlay pass viewport: full graphics size, temporary hardcoded safe-area insets until engine
-     * exposes device insets.
+     * Overlay pass viewport: full graphics size, host {@code safeInsets()}, scale {@code width/360}.
      */
-    public static void bindOverlayKit(UiKit kit, int graphicsWidth, int graphicsHeight) {
+    public static void bindOverlayKit(
+            UiKit kit, int graphicsWidth, int graphicsHeight, Insets hostInsets) {
         if (kit == null) {
             throw new NullPointerException("kit");
         }
         int w = graphicsWidth > 0 ? graphicsWidth : LOGICAL_WIDTH;
         int h = graphicsHeight > 0 ? graphicsHeight : LOGICAL_HEIGHT;
         float scale = uiScale(w);
-        kit.setViewport(w, h, overlayInsets(w, h, scale), scale);
+        kit.setViewport(w, h, hostInsets(hostInsets), scale);
     }
 
     /**
      * Density vs the {@value #LOGICAL_WIDTH}-wide design. A 1080-wide phone scales chrome type and
-     * hits; desktop FIT windows at design width stay at 1f.
+     * hits; desktop FIT windows at design width stay at 1f. Not {@code graphics.density()}.
      */
     public static float uiScale(int graphicsWidth) {
         float w = graphicsWidth > 0 ? graphicsWidth : LOGICAL_WIDTH;
@@ -56,18 +56,8 @@ public final class PlayMetrics {
         return scale;
     }
 
-  /** Temporary phone insets until host safe-area lands in the bag. */
-    public static Insets overlayInsets(int graphicsWidth, int graphicsHeight, float uiScale) {
-        float w = graphicsWidth > 0 ? graphicsWidth : LOGICAL_WIDTH;
-        float h = graphicsHeight > 0 ? graphicsHeight : LOGICAL_HEIGHT;
-        int edge = Math.round(14f * uiScale);
-        int top = Math.round((h >= 1000f ? 52f : 36f) * uiScale);
-        int bottom = Math.round((h >= 1000f ? 28f : 20f) * uiScale);
-        if (w < LOGICAL_WIDTH * 1.5f && h < LOGICAL_HEIGHT * 1.5f) {
-            top = Math.round(12f * uiScale);
-            bottom = Math.round(12f * uiScale);
-            edge = Math.round(8f * uiScale);
-        }
-        return new Insets(top, edge, bottom, edge);
+    /** Host safe-area insets, or {@link Insets#ZERO} when the host reports none. */
+    public static Insets hostInsets(Insets hostInsets) {
+        return hostInsets == null ? Insets.ZERO : hostInsets;
     }
 }

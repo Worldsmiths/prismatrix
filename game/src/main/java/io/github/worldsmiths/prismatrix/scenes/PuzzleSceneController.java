@@ -59,6 +59,7 @@ public final class PuzzleSceneController implements SceneController {
                     }
                 });
         int[] overlay = runtime.overlaySize();
+        presentation.setOverlayInsets(runtime.overlayInsets());
         presentation.syncChrome(overlay[0], overlay[1]);
     }
 
@@ -74,6 +75,7 @@ public final class PuzzleSceneController implements SceneController {
         }
         int[] logical = runtime.screenSize();
         int[] overlay = runtime.overlaySize();
+        presentation.setOverlayInsets(runtime.overlayInsets());
         presentation.update(
                 runtime.services().input(),
                 logical[0],
@@ -99,6 +101,7 @@ public final class PuzzleSceneController implements SceneController {
         }
         Draw2D draw2d = runtime.services().draw2d();
         Font font = runtime.font();
+        presentation.setOverlayInsets(runtime.overlayInsets());
         presentation.chromeUi().draw(draw2d, font);
     }
 

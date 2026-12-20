@@ -43,8 +43,20 @@ public final class PuzzleUiController {
             OrbColorPalette palette,
             int width,
             int height) {
+        rebuild(puzzle, selected, lastVerify, palette, width, height, viewportInsets);
+    }
+
+    public void rebuild(
+            PuzzleMode puzzle,
+            PieceType selected,
+            VerifyResult lastVerify,
+            OrbColorPalette palette,
+            int width,
+            int height,
+            Insets hostInsets) {
         viewportWidth = width > 0 ? width : 800;
         viewportHeight = height > 0 ? height : 600;
+        viewportInsets = PlayMetrics.hostInsets(hostInsets);
         buttonsById.clear();
         kit.clear();
         kit.bindMeasure(measureFont);
@@ -54,6 +66,10 @@ public final class PuzzleUiController {
         }
         remember(PuzzleChrome.build(kit, puzzle, selected, lastVerify, palette));
         layoutAnchored();
+    }
+
+    public void setHostInsets(Insets hostInsets) {
+        viewportInsets = PlayMetrics.hostInsets(hostInsets);
     }
 
     public void clear() {
@@ -108,11 +124,11 @@ public final class PuzzleUiController {
         lastOverlayViewportWidth = viewportWidth;
         lastOverlayViewportHeight = viewportHeight;
         float scale = PlayMetrics.uiScale(viewportWidth);
-        Insets safe = PlayMetrics.overlayInsets(viewportWidth, viewportHeight, scale);
-        viewportInsets =
+        Insets safe = PlayMetrics.hostInsets(viewportInsets);
+        Insets insets =
                 new Insets(
                         safe.top + extraTopInset, safe.right, safe.bottom, safe.left);
-        kit.setViewport(viewportWidth, viewportHeight, viewportInsets, scale);
+        kit.setViewport(viewportWidth, viewportHeight, insets, scale);
     }
 
     private void remember(PuzzleChrome.ChromeLeaves leaves) {

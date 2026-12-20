@@ -3,6 +3,7 @@ package io.github.worldsmiths.prismatrix.puzzle;
 import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.core.d3.D3;
+import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiHit;
 import io.github.worldsmiths.core.viewport.Viewport;
 import io.github.worldsmiths.prismatrix.optics.Cell;
@@ -28,6 +29,7 @@ public final class Presentation {
     private Port activeTestFirePort;
     private boolean verifyKeyWasDown;
     private Runnable onLeavePlay;
+    private Insets overlayInsets = Insets.ZERO;
 
     public Presentation(PuzzleMode puzzle, D3 d3, PuzzleUiController chrome) {
         if (puzzle == null) {
@@ -57,6 +59,11 @@ public final class Presentation {
         this.onLeavePlay = onLeavePlay;
     }
 
+    public void setOverlayInsets(Insets hostInsets) {
+        overlayInsets = hostInsets == null ? Insets.ZERO : hostInsets;
+        chrome.setHostInsets(overlayInsets);
+    }
+
     public void syncChrome(int screenWidth, int screenHeight) {
         chrome.rebuild(
                 puzzle,
@@ -64,7 +71,8 @@ public final class Presentation {
                 lastVerify,
                 boardView.colorPalette(),
                 screenWidth,
-                screenHeight);
+                screenHeight,
+                overlayInsets);
     }
 
     public void update(

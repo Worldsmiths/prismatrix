@@ -67,9 +67,11 @@ Maps to plan **M2**; AC6–AC7.
 
 ---
 
-## M3 — Settings persist + FIT gutters
+## M3 — Settings persist + FIT gutters + host insets
 
-Maps to plan **M3**; AC8–AC10.
+Maps to plan **M3** / T2 **M22**; AC8–AC10 and Puzzle/menu gutters after host insets.
+
+Human check on a **portrait** device. Fake overlay tests are not pixels.
 
 ### Settings persist
 
@@ -87,6 +89,16 @@ Maps to plan **M3**; AC8–AC10.
 
 Menus/chrome should stay sharp (overlay at graphics size); board stays FIT logical.
 
+### Host safe insets (re-sign after engine 8bf8ee55)
+
+Overlay chrome now uses `graphics.safeInsets()` and keeps scale `width/360`. Check a portrait phone with a cutout or status bar:
+
+1. **Hub:** title **Prismatrix** and **Puzzle** / **PvP** / **Settings** are fully visible, not clipped by the cutout or home indicator. Each button still opens its destination.
+2. **Puzzle:** tray, **Verify**, and **Back** stay inside the safe area. **Back** still returns to Hub. Board FIT gutters from the previous subsection still miss without placing.
+3. **Settings:** title, music/volume/locale, and **Back** stay inside the safe area and remain tappable.
+
+**Pass:** Hub, Puzzle, and Settings chrome is not clipped; Puzzle Back still returns to Hub.
+
 ---
 
 ## Desktop regression (optional, same migration)
@@ -101,10 +113,10 @@ Menus/chrome should stay sharp (overlay at graphics size); board stays FIT logic
 | --- | --- | --- | --- |
 | M1 Puzzle | | | |
 | M2 PvP | | | |
-| M3 Settings + gutters | | | |
+| M3 Settings + gutters + insets | | | |
 
 When all three pass on a real portrait device or emulator, M1 phone migration is **Done** for founder smoke (still excludes online Net, itch HTML, iOS CI).
 
 ## Engine gaps (not blocking)
 
-Tracked in **worldsmiths** GitHub issues filed during T8; consumer uses temporary `PlayMetrics.overlayInsets` and text/glyph chrome until engine UiKit/platform slices land.
+Overlay bind now passes host `graphics.safeInsets()` and keeps `width/360` scale. Remaining restyle (docks, Modal, art) is later PvP slices. Android M3 insets stay a founder device check.

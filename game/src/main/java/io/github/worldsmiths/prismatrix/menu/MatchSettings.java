@@ -2,16 +2,19 @@ package io.github.worldsmiths.prismatrix.menu;
 
 import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.Panel;
+import io.github.worldsmiths.core.ui.Radio;
+import io.github.worldsmiths.core.ui.RadioGroup;
 import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.VBox;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 
-/** Pure builder for Match settings (Start + Novice / Tactician / Colors). */
+/** Pure builder for Match settings (Start + Novice / Tactician radios / Colors). */
 public final class MatchSettings {
 
     public static final String ID_START = "match-start";
     public static final String ID_TRAY = "match-tray";
+    public static final String ID_TIER = "match-tier";
     public static final String ID_NOVICE = "match-novice";
     public static final String ID_TACTICIAN = "match-tactician";
     public static final String ID_COLORS = "match-colors";
@@ -29,30 +32,33 @@ public final class MatchSettings {
     private MatchSettings() {}
 
     /**
-     * Builds Match settings leaves into {@code kit} and returns hittable buttons. Exclusive draft
-     * tier disables the selected Novice or Tactician button ({@code draftTactician} false =
-     * Novice selected).
+     * Builds Match settings leaves into {@code kit}. Exclusive AI tier is a RadioGroup; the
+     * selected Novice or Tactician stays enabled and labeled ({@code draftTactician} false =
+     * Novice selected). Colors stays today's palette toggle.
      */
     public static MatchLeaves build(
             UiKit kit, OrbColorPalette.Id palette, boolean draftTactician) {
         if (kit == null) {
             throw new NullPointerException("kit");
         }
-        OrbColorPalette.Id colors =
-                palette == null ? OrbColorPalette.Id.RED_YELLOW_BLUE : palette;
+        if (palette == null) {
+            palette = OrbColorPalette.Id.RED_YELLOW_BLUE;
+        }
         kit.setTheme(Theme.defaults());
         Panel titlePanel = kit.panel(ID_TITLE_PANEL);
         titlePanel.label(ID_TITLE, TITLE_TEXT);
         VBox menu = kit.vbox(ID_TRAY);
         Button start = kit.button(ID_START, LABEL_START);
-        Button novice = kit.button(ID_NOVICE, LABEL_NOVICE);
-        Button tactician = kit.button(ID_TACTICIAN, LABEL_TACTICIAN);
+        RadioGroup tier = kit.radioGroup(ID_TIER);
+        Radio novice = kit.radio(ID_NOVICE, LABEL_NOVICE);
+        Radio tactician = kit.radio(ID_TACTICIAN, LABEL_TACTICIAN);
+        tier.add(novice);
+        tier.add(tactician);
         Button colorsButton = kit.button(ID_COLORS, LABEL_COLORS);
         Button back = kit.button(ID_BACK, LABEL_BACK);
-        applyExclusiveTier(novice, tactician, draftTactician);
+        applyExclusiveTier(tier, draftTactician);
         menu.add(start);
-        menu.add(novice);
-        menu.add(tactician);
+        menu.add(tier);
         menu.add(colorsButton);
         menu.add(back);
         kit.focusScope().add(start);
@@ -60,38 +66,43 @@ public final class MatchSettings {
         kit.focusScope().add(tactician);
         kit.focusScope().add(colorsButton);
         kit.focusScope().add(back);
-        return new MatchLeaves(start, novice, tactician, colorsButton, back);
+        return new MatchLeaves(start, novice, tactician, colorsButton, back, tier);
     }
 
     /**
-     * XOR enabled state: selected draft tier is disabled, the other tier stays enabled.
+     * Selects the draft tier radio. The selected option stays enabled.
      *
      * @param draftTactician false = Novice selected, true = Tactician selected
      */
-    public static void applyExclusiveTier(
-            Button novice, Button tactician, boolean draftTactician) {
-        if (novice != null) {
-            novice.enabled(draftTactician);
+    public static void applyExclusiveTier(RadioGroup tier, boolean draftTactician) {
+        if (tier == null) {
+            return;
         }
-        if (tactician != null) {
-            tactician.enabled(!draftTactician);
-        }
+        tier.selected(draftTactician ? ID_TACTICIAN : ID_NOVICE);
     }
 
-    /** Match settings buttons after {@link #build(UiKit, OrbColorPalette.Id, boolean)}. */
+    /** Match settings controls after {@link #build(UiKit, OrbColorPalette.Id, boolean)}. */
     public static final class MatchLeaves {
         public final Button start;
-        public final Button novice;
-        public final Button tactician;
+        public final Radio novice;
+        public final Radio tactician;
         public final Button colors;
         public final Button back;
+        public final RadioGroup tier;
 
-        MatchLeaves(Button start, Button novice, Button tactician, Button colors, Button back) {
+        MatchLeaves(
+                Button start,
+                Radio novice,
+                Radio tactician,
+                Button colors,
+                Button back,
+                RadioGroup tier) {
             this.start = start;
             this.novice = novice;
             this.tactician = tactician;
             this.colors = colors;
             this.back = back;
+            this.tier = tier;
         }
     }
 }

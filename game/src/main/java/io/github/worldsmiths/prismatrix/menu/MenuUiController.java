@@ -4,10 +4,13 @@ import io.github.worldsmiths.core.Draw2D;
 import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.Localization;
 import io.github.worldsmiths.core.Save;
-import io.github.worldsmiths.core.ui.Button;
+import io.github.worldsmiths.core.ui.Focusable;
+import io.github.worldsmiths.core.ui.Insets;
+import io.github.worldsmiths.core.ui.RadioGroup;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiHit;
 import io.github.worldsmiths.core.ui.UiKit;
+import io.github.worldsmiths.core.ui.UiNode;
 import io.github.worldsmiths.prismatrix.PlayMetrics;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import java.util.HashMap;
@@ -21,10 +24,12 @@ public final class MenuUiController {
 
     private final UiKit kit;
     private final Font measureFont;
-    private final Map<String, Button> buttonsById = new HashMap<String, Button>();
+    private final Map<String, UiNode> controlsById = new HashMap<String, UiNode>();
     private AppSettings.SettingsLeaves settingsLeaves;
+    private RadioGroup matchTier;
     private int viewportWidth = 800;
     private int viewportHeight = 600;
+    private Insets viewportInsets = Insets.ZERO;
 
     public MenuUiController(UiKit kit, Font measureFont) {
         if (kit == null) {
@@ -38,8 +43,13 @@ public final class MenuUiController {
     }
 
     public void setViewport(int width, int height) {
+        setViewport(width, height, viewportInsets);
+    }
+
+    public void setViewport(int width, int height, Insets hostInsets) {
         viewportWidth = width > 0 ? width : 800;
         viewportHeight = height > 0 ? height : 600;
+        viewportInsets = PlayMetrics.hostInsets(hostInsets);
     }
 
     /**
@@ -56,10 +66,11 @@ public final class MenuUiController {
         if (phase == null) {
             throw new NullPointerException("phase");
         }
-        buttonsById.clear();
+        controlsById.clear();
         settingsLeaves = null;
+        matchTier = null;
         kit.clear();
-        PlayMetrics.bindOverlayKit(kit, viewportWidth, viewportHeight);
+        PlayMetrics.bindOverlayKit(kit, viewportWidth, viewportHeight, viewportInsets);
         kit.bindMeasure(measureFont);
         switch (phase) {
             case HUB:
@@ -84,8 +95,9 @@ public final class MenuUiController {
     }
 
     public void clear() {
-        buttonsById.clear();
+        controlsById.clear();
         settingsLeaves = null;
+        matchTier = null;
         kit.clear();
     }
 
@@ -98,7 +110,7 @@ public final class MenuUiController {
     }
 
     public void draw(Draw2D draw2d, Font font) {
-        PlayMetrics.bindOverlayKit(kit, viewportWidth, viewportHeight);
+        PlayMetrics.bindOverlayKit(kit, viewportWidth, viewportHeight, viewportInsets);
         kit.layout();
         kit.draw(draw2d, font);
     }
@@ -127,22 +139,19 @@ public final class MenuUiController {
         }
     }
 
-    /** Updates Match Novice/Tactician XOR enabled state without rebuilding the kit. */
+    /** Selects the Match Novice/Tactician radio without rebuilding the kit. */
     public void applyMatchDraftTactician(boolean draftTactician) {
-        MatchSettings.applyExclusiveTier(
-                buttonsById.get(MatchSettings.ID_NOVICE),
-                buttonsById.get(MatchSettings.ID_TACTICIAN),
-                draftTactician);
+        MatchSettings.applyExclusiveTier(matchTier, draftTactician);
     }
 
-    /** Activates the focused enabled button and returns its id, or null if none. */
+    /** Activates the focused enabled control and returns its id, or null if none. */
     public String activateFocusedId() {
         String id = kit.focusScope().focusedId();
         if (id == null) {
             return null;
         }
-        Button button = buttonsById.get(id);
-        if (button == null || !button.enabled()) {
+        UiNode node = controlsById.get(id);
+        if (!(node instanceof Focusable) || !((Focusable) node).enabled()) {
             return null;
         }
         kit.focusScope().activateFocused();
@@ -153,37 +162,38 @@ public final class MenuUiController {
         if (id == null) {
             throw new NullPointerException("id");
         }
-        Button button = buttonsById.get(id);
-        if (button == null) {
+        UiNode node = controlsById.get(id);
+        if (node == null) {
             throw new IllegalArgumentException("unknown menu button id: " + id);
         }
-        return button.bounds();
+        return node.bounds();
     }
 
     private void rememberHub(MenuHub.HubLeaves leaves) {
-        buttonsById.put(leaves.puzzle.id(), leaves.puzzle);
-        buttonsById.put(leaves.pvp.id(), leaves.pvp);
-        buttonsById.put(leaves.settings.id(), leaves.settings);
+        controlsById.put(leaves.puzzle.id(), leaves.puzzle);
+        controlsById.put(leaves.pvp.id(), leaves.pvp);
+        controlsById.put(leaves.settings.id(), leaves.settings);
     }
 
     private void rememberWorld(WorldSelect.WorldLeaves leaves) {
         for (int i = 1; i <= 5; i++) {
-            buttonsById.put(leaves.levelButton(i).id(), leaves.levelButton(i));
+            controlsById.put(leaves.levelButton(i).id(), leaves.levelButton(i));
         }
-        buttonsById.put(leaves.back.id(), leaves.back);
+        controlsById.put(leaves.back.id(), leaves.back);
     }
 
     private void rememberMatch(MatchSettings.MatchLeaves leaves) {
-        buttonsById.put(leaves.start.id(), leaves.start);
-        buttonsById.put(leaves.novice.id(), leaves.novice);
-        buttonsById.put(leaves.tactician.id(), leaves.tactician);
-        buttonsById.put(leaves.colors.id(), leaves.colors);
-        buttonsById.put(leaves.back.id(), leaves.back);
+        matchTier = leaves.tier;
+        controlsById.put(leaves.start.id(), leaves.start);
+        controlsById.put(leaves.novice.id(), leaves.novice);
+        controlsById.put(leaves.tactician.id(), leaves.tactician);
+        controlsById.put(leaves.colors.id(), leaves.colors);
+        controlsById.put(leaves.back.id(), leaves.back);
     }
 
     private void rememberSettings(AppSettings.SettingsLeaves leaves) {
         settingsLeaves = leaves;
-        buttonsById.put(leaves.back.id(), leaves.back);
-        buttonsById.put(leaves.localeToggle.id(), leaves.localeToggle);
+        controlsById.put(leaves.back.id(), leaves.back);
+        controlsById.put(leaves.localeToggle.id(), leaves.localeToggle);
     }
 }

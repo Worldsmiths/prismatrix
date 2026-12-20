@@ -12,8 +12,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Pin: Thin3D P1 + UiKit engine-ui-slice (E1+E2) + mobile orientation DSL (T6)
-  WORLDSMITHS_ENGINE_REF: f070442370c4dd9972b3611d95db6e68daf72f42
+  # Pin: Worldsmiths HEAD with RadioGroup, safeInsets, and retained UiKit session
+  WORLDSMITHS_ENGINE_REF: 8bf8ee55a05dd8d221bf50cce36eab0e1f21e349
   WORLDSMITHS_ENGINE_ROOT: ${{ github.workspace }}/engine
 
 jobs:

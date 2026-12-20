@@ -13,7 +13,12 @@ import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.d3.FakeD3;
 import io.github.worldsmiths.core.d3.Ray;
 import io.github.worldsmiths.core.d3.Vec3;
+import io.github.worldsmiths.core.ui.FakeUiKit;
+import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
+import io.github.worldsmiths.prismatrix.menu.AppSettings;
+import io.github.worldsmiths.prismatrix.menu.MenuHub;
+import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.core.viewport.PresentRect;
 import io.github.worldsmiths.core.viewport.ScaleMode;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
@@ -29,6 +34,7 @@ import io.github.worldsmiths.prismatrix.puzzle.PuzzleMode;
 import io.github.worldsmiths.prismatrix.puzzle.PuzzleUiController;
 import io.github.worldsmiths.prismatrix.scenes.PuzzleSceneController;
 import java.util.Collections;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -97,6 +103,109 @@ class PlayViewportTest {
         assertEquals(overlay[1], PuzzleSceneController.instance().overlayViewportHeightForTest());
     }
 
+    @Test
+    void overlayBindUsesHostSafeInsetsNotHeightHeuristic() {
+        FakeEngineServices zero = bootFit(360, 1200);
+        PrismatrixGame zeroGame = openHub(zero);
+        zeroGame.renderOverlay();
+        FakeUiKit.Command titleAtZero =
+                lastLayout(zero.uiKit().commands(), MenuHub.ID_TITLE);
+        assertNotNull(titleAtZero);
+        assertEquals(
+                0f,
+                titleAtZero.y,
+                0.01f,
+                "zero host insets must not invent notch padding from window height");
+
+        FakeEngineServices inset = bootFit(360, 1200);
+        inset.graphics().setSafeInsets(new Insets(17, 9, 5, 3));
+        PrismatrixGame insetGame = openHub(inset);
+        insetGame.renderOverlay();
+        FakeUiKit.Command title = lastLayout(inset.uiKit().commands(), MenuHub.ID_TITLE);
+        assertNotNull(title);
+        assertEquals(17f, title.y, 0.01f, "top inset comes from Graphics.safeInsets");
+        assertEquals(
+                titleAtZero.x + 9f,
+                title.x,
+                0.01f,
+                "left inset comes from Graphics.safeInsets");
+
+        zeroGame.dispose();
+        insetGame.dispose();
+    }
+
+    @Test
+    void overlayBindUsesHostInsetsOnPuzzleAndSettings() {
+        FakeEngineServices puzzleServices = bootFit(360, 1200);
+        puzzleServices.files().putInternal(PrismatrixGame.FIRST_LEVEL_PATH, minimalLevel());
+        PrismatrixGameTest.seedPackagedStrings(puzzleServices);
+        PrismatrixGameTest.seedHubMeasures(puzzleServices.uiKit());
+        puzzleServices.graphics().setSafeInsets(new Insets(17, 9, 5, 3));
+        PrismatrixGame puzzleGame = new PrismatrixGame();
+        puzzleGame.create(puzzleServices);
+        puzzleGame.enterPuzzleForTest();
+        puzzleGame.renderOverlay();
+        UiBounds leave = puzzleGame.puzzleChromeButtonBounds(PuzzleChrome.ID_LEAVE);
+        assertTrue(
+                leave.y + leave.height <= 1200f - 5f + 0.01f,
+                "Puzzle chrome stays above host bottom inset");
+
+        FakeEngineServices settingsZero = bootFit(360, 1200);
+        PrismatrixGame settingsZeroGame = openHub(settingsZero);
+        settingsZeroGame.goToMenuPhase(MenuPhase.APP_SETTINGS);
+        settingsZeroGame.renderOverlay();
+        FakeUiKit.Command settingsTitleAtZero =
+                lastLayout(settingsZero.uiKit().commands(), AppSettings.ID_TITLE);
+        assertNotNull(settingsTitleAtZero);
+
+        FakeEngineServices settingsServices = bootFit(360, 1200);
+        settingsServices.graphics().setSafeInsets(new Insets(17, 9, 5, 3));
+        PrismatrixGame settingsGame = openHub(settingsServices);
+        settingsGame.goToMenuPhase(MenuPhase.APP_SETTINGS);
+        settingsGame.renderOverlay();
+        FakeUiKit.Command settingsTitle =
+                lastLayout(settingsServices.uiKit().commands(), AppSettings.ID_TITLE);
+        assertNotNull(settingsTitle);
+        assertEquals(
+                settingsTitleAtZero.y + 17f,
+                settingsTitle.y,
+                0.01f,
+                "Settings top inset comes from Graphics.safeInsets");
+        assertEquals(
+                settingsTitleAtZero.x + 9f,
+                settingsTitle.x,
+                0.01f,
+                "Settings left inset comes from Graphics.safeInsets");
+        settingsZeroGame.dispose();
+
+        puzzleGame.dispose();
+        settingsGame.dispose();
+    }
+
+    @Test
+    void overlayUiScaleFollowsWidthOver360NotDensity() {
+        FakeEngineServices atDesign = bootFit(360, 640);
+        atDesign.graphics().setDensity(2f);
+        PrismatrixGame designGame = openHub(atDesign);
+        designGame.renderOverlay();
+        UiBounds designPuzzle = designGame.menuButtonBounds(MenuHub.ID_PUZZLE);
+
+        FakeEngineServices atPhone = bootFit(1080, 1920);
+        atPhone.graphics().setDensity(1f);
+        PrismatrixGame phoneGame = openHub(atPhone);
+        phoneGame.renderOverlay();
+        UiBounds phonePuzzle = phoneGame.menuButtonBounds(MenuHub.ID_PUZZLE);
+
+        assertEquals(
+                designPuzzle.height * 3f,
+                phonePuzzle.height,
+                0.5f,
+                "Hub chrome height must follow width/360, not graphics.density()");
+
+        designGame.dispose();
+        phoneGame.dispose();
+    }
+
     static Stream<Arguments> phoneWindows() {
         return Stream.of(Arguments.of(360, 640), Arguments.of(1280, 720));
     }
@@ -139,6 +248,24 @@ class PlayViewportTest {
             return new int[] {windowW / 2, (int) mid};
         }
         return null;
+    }
+
+    private static PrismatrixGame openHub(FakeEngineServices services) {
+        PrismatrixGameTest.seedPackagedStrings(services);
+        PrismatrixGameTest.seedHubMeasures(services.uiKit());
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        return game;
+    }
+
+    private static FakeUiKit.Command lastLayout(List<FakeUiKit.Command> commands, String id) {
+        FakeUiKit.Command last = null;
+        for (FakeUiKit.Command command : commands) {
+            if (command.kind == FakeUiKit.Command.Kind.LAYOUT && id.equals(command.id)) {
+                last = command;
+            }
+        }
+        return last;
     }
 
     private static FakeEngineServices bootFit(int windowW, int windowH) {

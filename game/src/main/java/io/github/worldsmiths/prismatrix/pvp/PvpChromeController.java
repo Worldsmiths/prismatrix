@@ -23,10 +23,8 @@ public final class PvpChromeController {
     private final Map<String, Button> buttonsById = new HashMap<String, Button>();
     private int viewportWidth = 800;
     private int viewportHeight = 600;
+    private Insets viewportInsets = Insets.ZERO;
     private PvpChromeUi.ChromeLeaves leaves;
-    private PvpPresentation.UiPhase builtPhase;
-    private boolean builtShowTray;
-    private String builtStatus;
 
     public PvpChromeController(UiKit kit, Font measureFont) {
         if (kit == null) {
@@ -44,24 +42,30 @@ public final class PvpChromeController {
     }
 
     public void setViewport(int width, int height) {
+        setViewport(width, height, viewportInsets);
+    }
+
+    public void setViewport(int width, int height, Insets hostInsets) {
         viewportWidth = width > 0 ? width : 800;
         viewportHeight = height > 0 ? height : 600;
+        viewportInsets = PlayMetrics.hostInsets(hostInsets);
     }
 
     /**
-     * Builds chrome once, then applies {@code model} in place. Rebuilds only when the widget set
-     * or HUD string changes. Pin {@code Label} has no text setter, so a new HUD line rebuilds.
+     * Builds chrome once, then applies {@code model} in place: {@code Label.text}, {@code
+     * Button.enabled}, and {@code UiNode.visible}. Does not {@code kit.clear()} on HUD, phase, or
+     * tray changes.
      */
     public void sync(PvpChromeUi.Model model) {
         if (model == null) {
             throw new NullPointerException("model");
         }
-        if (leaves != null && !needsRebuild(model)) {
-            applyEnabled(model);
-            layoutAnchored();
-            return;
+        if (leaves == null) {
+            build(model);
+        } else {
+            apply(model);
         }
-        rebuild(model);
+        layoutAnchored();
     }
 
     /** Force layout + draw for overlay pass (call each frame when visible). */
@@ -90,6 +94,9 @@ public final class PvpChromeController {
     public boolean hitsControl(float x, float y) {
         layoutAnchored();
         for (Button button : buttonsById.values()) {
+            if (!button.visible()) {
+                continue;
+            }
             UiBounds bounds = button.bounds();
             if (bounds != null
                     && bounds.expandToMinSize(PlayMetrics.MIN_HIT).contains(x, y)) {
@@ -102,45 +109,28 @@ public final class PvpChromeController {
     public void clear() {
         buttonsById.clear();
         leaves = null;
-        builtPhase = null;
-        builtShowTray = false;
-        builtStatus = null;
         kit.clear();
     }
 
-    private boolean needsRebuild(PvpChromeUi.Model model) {
-        return builtPhase != model.phase
-                || builtShowTray != model.showTray
-                || builtStatus == null
-                || !builtStatus.equals(model.statusLine());
+    private void apply(PvpChromeUi.Model model) {
+        seedFakeMeasures(model);
+        PvpChromeUi.apply(leaves, model);
     }
 
-    private void applyEnabled(PvpChromeUi.Model model) {
-        if (leaves.ready != null) {
-            leaves.ready.enabled(model.canReady);
-        }
-        if (leaves.fire != null) {
-            leaves.fire.enabled(model.canFire);
-        }
-        if (leaves.guess != null) {
-            leaves.guess.enabled(model.canGuess);
-        }
-    }
-
-    private void rebuild(PvpChromeUi.Model model) {
+    private void build(PvpChromeUi.Model model) {
         buttonsById.clear();
         kit.clear();
         kit.bindMeasure(measureFont);
+        seedFakeMeasures(model);
+        leaves = PvpChromeUi.build(kit, model);
+        remember(leaves);
+    }
+
+    private void seedFakeMeasures(PvpChromeUi.Model model) {
         if (kit instanceof io.github.worldsmiths.core.ui.FakeUiKit) {
             PvpChromeUi.seedFakeMeasures(
                     (io.github.worldsmiths.core.ui.FakeUiKit) kit, model);
         }
-        leaves = PvpChromeUi.build(kit, model);
-        remember(leaves);
-        builtPhase = model.phase;
-        builtShowTray = model.showTray;
-        builtStatus = model.statusLine();
-        layoutAnchored();
     }
 
     private void layoutAnchored() {
@@ -157,7 +147,7 @@ public final class PvpChromeController {
 
     private void applyOverlayViewport(int extraTopInset) {
         float scale = PlayMetrics.uiScale(viewportWidth);
-        Insets safe = PlayMetrics.overlayInsets(viewportWidth, viewportHeight, scale);
+        Insets safe = PlayMetrics.hostInsets(viewportInsets);
         Insets insets =
                 new Insets(
                         safe.top + extraTopInset, safe.right, safe.bottom, safe.left);
@@ -167,6 +157,9 @@ public final class PvpChromeController {
     private float chromeBottomY() {
         float max = 0f;
         for (Button button : buttonsById.values()) {
+            if (!button.visible()) {
+                continue;
+            }
             UiBounds b = button.bounds();
             if (b != null) {
                 max = Math.max(max, b.y + b.height);
