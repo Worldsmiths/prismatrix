@@ -35,7 +35,7 @@ public final class PvpSceneController implements SceneController {
         return chrome.buttonBounds(leafId);
     }
 
-    PvpPresentation presentationForTest() {
+    public PvpPresentation presentationForTest() {
         return presentation;
     }
 

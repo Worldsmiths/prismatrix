@@ -12,6 +12,7 @@ import io.github.worldsmiths.prismatrix.menu.AppSettings;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.MenuUiController;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
+import io.github.worldsmiths.prismatrix.pvp.PvpPresentation;
 import io.github.worldsmiths.prismatrix.scenes.AppSettingsSceneController;
 import io.github.worldsmiths.prismatrix.scenes.HubSceneController;
 import io.github.worldsmiths.prismatrix.scenes.MatchSettingsSceneController;
@@ -138,6 +139,13 @@ public final class PrismatrixGame implements WorldsmithsGame {
             throw new IllegalStateException("not in pvp scene");
         }
         return PvpSceneController.instance().chromeButtonBounds(leafId);
+    }
+
+    PvpPresentation pvpPresentationForTest() {
+        if (active != PvpSceneController.instance()) {
+            throw new IllegalStateException("not in pvp scene");
+        }
+        return PvpSceneController.instance().presentationForTest();
     }
 
     UiBounds menuButtonBounds(String leafId) {

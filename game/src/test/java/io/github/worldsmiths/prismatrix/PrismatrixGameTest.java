@@ -2,19 +2,26 @@ package io.github.worldsmiths.prismatrix;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
 import io.github.worldsmiths.core.FakeLocalization;
 import io.github.worldsmiths.core.Key;
+import io.github.worldsmiths.core.d3.FakeD3;
 import java.util.HashMap;
 import java.util.Map;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.prismatrix.menu.AppSettings;
 import io.github.worldsmiths.prismatrix.menu.MatchSettings;
+import io.github.worldsmiths.prismatrix.optics.PieceType;
+import io.github.worldsmiths.prismatrix.optics.Port;
+import io.github.worldsmiths.prismatrix.puzzle.PlacementBoard;
+import io.github.worldsmiths.prismatrix.pvp.MatchPhase;
 import io.github.worldsmiths.prismatrix.pvp.PvpChromeUi;
+import io.github.worldsmiths.prismatrix.pvp.PvpPresentation;
 import io.github.worldsmiths.prismatrix.menu.MenuHub;
 import io.github.worldsmiths.prismatrix.menu.MenuPhase;
 import io.github.worldsmiths.prismatrix.menu.WorldSelect;
@@ -651,6 +658,160 @@ class PrismatrixGameTest {
     }
 
     @Test
+    void sceneLoopPvpLeavePressDoesNotPickTheBoard() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        services.graphics().setSize(360, 640);
+        services.viewport().onWindowResize(360, 640);
+        game.syncViewportFromGraphics();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.enterPvpForTest(false);
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+
+        game.renderOverlay();
+        game.update(0.016f);
+        UiBounds leave = game.pvpChromeButtonBounds(PvpChromeUi.ID_LEAVE);
+        FakeD3 d3 = services.d3();
+        int picksBefore = countD3Kind(d3.commands(), FakeD3.Command.Kind.CAMERA_PICK_RAY);
+        services.input().tap((int) leave.centerX(), (int) leave.centerY());
+        game.update(0.016f);
+        int picksAfter = countD3Kind(d3.commands(), FakeD3.Command.Kind.CAMERA_PICK_RAY);
+
+        assertEquals(
+                picksBefore,
+                picksAfter,
+                "chrome press stays on chrome and does not pick the board");
+
+        game.dispose();
+    }
+
+    @Test
+    void pvpChromeIsRetainedAcrossLaterSceneFrames() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.enterPvpForTest(false);
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+
+        FakeUiKit kit = services.uiKit();
+        kit.clearCommands();
+        game.update(0.016f);
+        game.render();
+        game.renderOverlay();
+
+        assertFalse(
+                containsCommand(kit.commands(), FakeUiKit.Command.Kind.CREATE, PvpChromeUi.ID_LEAVE),
+                "later PvP frames keep the existing chrome tree");
+
+        game.dispose();
+    }
+
+    @Test
+    void sceneLoopPvpReadyActivatesAcrossTwoFrames() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.enterPvpForTest(false);
+        fillClassic(game.pvpPresentationForTest().secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+
+        tapPvpChrome(services.input(), game, PvpChromeUi.ID_READY);
+
+        assertEquals(MatchPhase.PLAYING, game.pvpPresentationForTest().kernelPhase());
+
+        game.dispose();
+    }
+
+    @Test
+    void sceneLoopPvpFireActivatesAcrossTwoFrames() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.enterPvpForTest(false);
+        fillClassic(game.pvpPresentationForTest().secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_READY);
+        reachOwnTurn(game, input);
+
+        game.pvpPresentationForTest().practicePort(Port.of(Port.Side.T, 0, 8));
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_FIRE);
+
+        assertEquals(
+                PvpPresentation.UiPhase.FIRE_RESULT, game.pvpPresentationForTest().uiPhase());
+
+        game.dispose();
+    }
+
+    @Test
+    void sceneLoopPvpGuessActivatesAcrossTwoFrames() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.enterPvpForTest(false);
+        fillClassic(game.pvpPresentationForTest().secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_READY);
+        reachOwnTurn(game, input);
+
+        fillClassic(game.pvpPresentationForTest().deductionBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_GUESS);
+
+        assertTrue(
+                game.pvpPresentationForTest().uiPhase() != PvpPresentation.UiPhase.OWN_TURN,
+                "Guess ends the human turn or the match");
+
+        game.dispose();
+    }
+
+    @Test
+    void sceneLoopClassicMatchLeaveReturnsToHub() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.enterPvpForTest(false);
+        fillClassic(game.pvpPresentationForTest().secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_READY);
+        reachOwnTurn(game, input);
+        game.pvpPresentationForTest().practicePort(Port.of(Port.Side.T, 0, 8));
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_FIRE);
+        pressKey(input, game, Key.ENTER);
+        reachOwnTurn(game, input);
+
+        tapPvpChrome(input, game, PvpChromeUi.ID_LEAVE);
+
+        assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
+        assertEquals(MenuPhase.HUB, game.menuPhase());
+
+        game.dispose();
+    }
+
+    @Test
     void escapeOnHubIsNoOp() {
         FakeEngineServices services = bootServices(false);
         PrismatrixGame game = new PrismatrixGame();
@@ -764,6 +925,35 @@ class PrismatrixGameTest {
         game.update(0.016f);
     }
 
+    private static void reachOwnTurn(PrismatrixGame game, FakeInput input) {
+        for (int i = 0; i < 40; i++) {
+            PvpPresentation presentation = game.pvpPresentationForTest();
+            if (presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN) {
+                return;
+            }
+            if (presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT
+                    || presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE) {
+                pressKey(input, game, Key.ENTER);
+            } else {
+                game.update(0.016f);
+                game.render();
+                game.renderOverlay();
+                input.beginFrame();
+            }
+        }
+        assertEquals(PvpPresentation.UiPhase.OWN_TURN, game.pvpPresentationForTest().uiPhase());
+    }
+
+    private static void fillClassic(PlacementBoard board) {
+        board.place(0, 0, PieceType.ORB_1);
+        board.place(1, 0, PieceType.ORB_2);
+        board.place(2, 0, PieceType.ORB_3);
+        board.place(3, 0, PieceType.FORWARD);
+        board.place(4, 0, PieceType.FORWARD);
+        board.place(5, 0, PieceType.BACK);
+        board.place(6, 0, PieceType.BACK);
+    }
+
     private static void tapPvpChrome(FakeInput input, PrismatrixGame game, String leafId) {
         game.renderOverlay();
         UiBounds bounds = game.pvpChromeButtonBounds(leafId);
@@ -783,6 +973,21 @@ class PrismatrixGameTest {
         game.update(0.016f);
         input.setKeyDown(key, false);
         game.update(0.016f);
+    }
+
+    private static boolean containsD3Kind(
+            List<FakeD3.Command> commands, FakeD3.Command.Kind kind) {
+        return countD3Kind(commands, kind) > 0;
+    }
+
+    private static int countD3Kind(List<FakeD3.Command> commands, FakeD3.Command.Kind kind) {
+        int n = 0;
+        for (FakeD3.Command command : commands) {
+            if (command.kind == kind) {
+                n++;
+            }
+        }
+        return n;
     }
 
     private static boolean containsCommand(

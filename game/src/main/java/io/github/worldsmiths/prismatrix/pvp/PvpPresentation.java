@@ -214,14 +214,18 @@ public final class PvpPresentation {
         if (uiPhase == UiPhase.AI_TURN) {
             return;
         }
+        boolean chromePress = false;
         if (chrome != null) {
+            if (input.justTouched() && chrome.hitsControl(input.getX(), input.getY())) {
+                chromePress = true;
+            }
             UiHit hit = chrome.poll(input);
             if (hit != null && hit.activated() && hit.id() != null) {
                 onChromeActivated(hit.id());
                 return;
             }
         }
-        if (input.justTouched()) {
+        if (!chromePress && input.justTouched()) {
             onBoardTap(input.getX(), input.getY(), viewport);
         }
     }
