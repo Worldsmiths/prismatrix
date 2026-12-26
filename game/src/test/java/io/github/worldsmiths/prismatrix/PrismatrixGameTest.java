@@ -409,6 +409,137 @@ class PrismatrixGameTest {
     }
 
     @Test
+    void forfeitResultHubReturnsToHubWithoutLeaveConfirm() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        activateMenuId(input, game, MatchSettings.ID_SETUP_30);
+        activateMenuId(input, game, MatchSettings.ID_START);
+        game.update(30f);
+        game.renderOverlay();
+
+        PvpChromeUi.Model result = game.pvpPresentationForTest().chromeModel();
+        assertEquals("You lose", result.resultTitle());
+        assertTrue(
+                result.resultReason().toLowerCase().contains("forfeit"),
+                "forfeit modal must name forfeit, was " + result.resultReason());
+        tapPvpChrome(input, game, PvpChromeUi.ID_RESULT_HUB);
+
+        assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
+        assertEquals(MenuPhase.HUB, game.menuPhase());
+
+        game.dispose();
+    }
+
+    @Test
+    void rematchRestartsTheSameSixBySixTacticianSettings() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        activateMenuId(input, game, MatchSettings.ID_TACTICIAN);
+        activateMenuId(input, game, MatchSettings.ID_RGB);
+        activateMenuId(input, game, MatchSettings.ID_GRID_6);
+        activateMenuId(input, game, MatchSettings.ID_ORBS_AND_MIRRORS);
+        activateMenuId(input, game, MatchSettings.ID_GUESSES_3);
+        activateMenuId(input, game, MatchSettings.ID_SETUP_30);
+        activateMenuId(input, game, MatchSettings.ID_HISTORY_BLIND);
+        activateMenuId(input, game, MatchSettings.ID_START);
+
+        game.update(30f);
+        game.renderOverlay();
+        assertTrue(game.pvpPresentationForTest().chromeModel().resultOpen());
+        tapPvpChrome(input, game, PvpChromeUi.ID_REMATCH);
+
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+        PvpPresentation rematch = game.pvpPresentationForTest();
+        assertEquals(MatchPhase.SETUP, rematch.kernelPhase());
+        assertEquals(true, game.lastPvpTactician());
+        MatchRules rules = rematch.rules();
+        assertEquals(6, rules.gridSize());
+        assertEquals(OrbColorPalette.Id.RED_GREEN_BLUE, rules.orbColors());
+        assertEquals(true, rules.guessMirrors());
+        assertEquals(Integer.valueOf(3), rules.maxGuesses());
+        assertEquals(Integer.valueOf(30), rules.setupSeconds());
+        assertEquals(HistoryMode.BLIND, rematch.historyMode());
+        assertEquals(3, rematch.secretBoard().remainingOrbs());
+        assertEquals(4, rematch.secretBoard().remainingMirrors());
+
+        fillClassic6(rematch.secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_READY);
+        reachOwnTurn(game, input);
+        String starter = game.pvpPresentationForTest().chromeModel().starterLine();
+        assertTrue(
+                "You start".equals(starter) || "Opponent starts".equals(starter),
+                "Rematch must announce who starts again, was " + starter);
+
+        game.dispose();
+    }
+
+    @Test
+    void resultAndroidBackDoesNotDismissTheResultOnTheSceneLoop() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        activateMenuId(input, game, MatchSettings.ID_SETUP_30);
+        activateMenuId(input, game, MatchSettings.ID_START);
+        game.update(30f);
+        game.renderOverlay();
+
+        pressKey(input, game, Key.BACK);
+        pressEscape(input, game);
+
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+        assertTrue(game.pvpPresentationForTest().chromeModel().resultOpen());
+        assertFalse(game.pvpPresentationForTest().leaveConfirmOpen());
+
+        game.dispose();
+    }
+
+    @Test
+    void timerForfeitDismissesLeaveConfirmThenOpensTheResult() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        activateMenuId(input, game, MatchSettings.ID_SETUP_30);
+        activateMenuId(input, game, MatchSettings.ID_START);
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_LEAVE);
+        assertTrue(game.pvpPresentationForTest().leaveConfirmOpen());
+
+        assertDoesNotThrow(() -> game.update(30f));
+        game.renderOverlay();
+
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+        assertFalse(
+                game.pvpPresentationForTest().leaveConfirmOpen(),
+                "timer forfeit must dismiss Leave-confirm before the result");
+        assertTrue(game.pvpPresentationForTest().chromeModel().resultOpen());
+        assertTrue(
+                game.pvpPresentationForTest()
+                        .chromeModel()
+                        .resultReason()
+                        .toLowerCase()
+                        .contains("forfeit"));
+
+        game.dispose();
+    }
+
+    @Test
     void timedMatchForfeitsFromLiveKernelState() {
         FakeEngineServices services = bootServices(false);
         PrismatrixGame game = new PrismatrixGame();

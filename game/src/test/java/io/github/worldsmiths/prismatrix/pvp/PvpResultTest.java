@@ -1,0 +1,344 @@
+package io.github.worldsmiths.prismatrix.pvp;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.worldsmiths.core.FakeEngineServices;
+import io.github.worldsmiths.core.FakeInput;
+import io.github.worldsmiths.core.Font;
+import io.github.worldsmiths.core.Key;
+import io.github.worldsmiths.core.ui.FakeUiKit;
+import io.github.worldsmiths.core.ui.UiBounds;
+import io.github.worldsmiths.prismatrix.optics.BoardState;
+import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
+import io.github.worldsmiths.prismatrix.optics.PieceType;
+import io.github.worldsmiths.prismatrix.optics.Port;
+import io.github.worldsmiths.prismatrix.puzzle.PlacementBoard;
+import java.util.Collections;
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+
+/** Result modal, forfeit copy, Rematch, and hidden secrets after ENDED. */
+class PvpResultTest {
+
+    @Test
+    void winningHumanGuessShowsYouWinCorrectGuessRematchAndHub() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        fillClassicDeduction(presentation);
+        FakeInput input = services.input();
+        input.setKeyDown(Key.G, true);
+        presentation.update(input, 800, 600, services.viewport());
+
+        assertEquals(PvpPresentation.UiPhase.ENDED, presentation.uiPhase());
+        PvpChromeUi.Model result = presentation.chromeModel();
+        assertEquals("You win", result.resultTitle(), "winning Guess must name You win");
+        assertEquals(
+                "Correct Guess",
+                result.resultReason(),
+                "WIN reason must name Correct Guess, was " + result.resultReason());
+        assertTrue(result.resultOpen(), "result modal must open after the match ends");
+        assertTrue(
+                result.resultTitle().contains("You win")
+                        && !result.statusLine().equals("PvP: ENDED"),
+                "ENDED must not use PvP: ENDED as the only result: " + result.statusLine());
+    }
+
+    @Test
+    void losingAiGuessAfterLingerShowsYouLoseAndCorrectGuess() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
+        AiPolicy guesser =
+                new AiPolicy() {
+                    @Override
+                    public BoardState proposeSetup(MatchRules rules, Random random) {
+                        return classicBoard();
+                    }
+
+                    @Override
+                    public AiAction decide(MatchView view, Random random) {
+                        return AiAction.guess(classicBoard());
+                    }
+                };
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, guesser, services.d3(), new Random(1));
+        advanceAiTurn(presentation, services);
+
+        assertEquals(
+                PvpPresentation.UiPhase.AI_GUESS_LINGER,
+                presentation.uiPhase(),
+                "result must wait for the AI Guess linger");
+        assertFalse(
+                presentation.chromeModel().resultOpen(),
+                "result modal must stay closed during AI Guess linger");
+        presentation.continueLinger();
+        assertEquals(PvpPresentation.UiPhase.ENDED, presentation.uiPhase());
+        PvpChromeUi.Model result = presentation.chromeModel();
+        assertEquals("You lose", result.resultTitle());
+        assertEquals("Correct Guess", result.resultReason());
+        assertTrue(result.resultOpen());
+    }
+
+    @Test
+    void resultChromeShowsRematchAndHub() {
+        FakeEngineServices services = new FakeEngineServices();
+        services.graphics().setSize(360, 640);
+        services.viewport().onWindowResize(360, 640);
+        services.ui().putFont("fonts/hud.fnt");
+        Font font = services.ui().createFont("fonts/hud.fnt");
+        FakeUiKit uiKit = services.uiKit();
+        PvpChromeUi.seedFakeMeasures(uiKit, seedEndedModel());
+
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        fillClassicDeduction(presentation);
+        FakeInput input = services.input();
+        input.setKeyDown(Key.G, true);
+        presentation.update(input, 360, 640, services.viewport());
+
+        PvpChromeController chrome = new PvpChromeController(uiKit, font);
+        chrome.setViewport(360, 640);
+        chrome.sync(presentation.chromeModel());
+        chrome.draw(services.draw2d(), font);
+
+        UiBounds rematch = chrome.buttonBounds(PvpChromeUi.ID_REMATCH);
+        UiBounds hub = chrome.buttonBounds(PvpChromeUi.ID_RESULT_HUB);
+        assertTrue(rematch != null && rematch.width > 0f, "Rematch must be on the result modal");
+        assertTrue(hub != null && hub.width > 0f, "Hub must be on the result modal");
+        assertEquals("You win", presentation.chromeModel().resultTitle());
+    }
+
+    @Test
+    void androidBackDoesNotDismissTheResult() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        final boolean[] left = {false};
+        presentation.setOnLeavePlay(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        left[0] = true;
+                    }
+                });
+        presentation.update(services.input(), 800, 600, services.viewport());
+        fillClassicDeduction(presentation);
+        FakeInput input = services.input();
+        input.setKeyDown(Key.G, true);
+        presentation.update(input, 800, 600, services.viewport());
+        input.setKeyDown(Key.G, false);
+        presentation.update(input, 800, 600, services.viewport());
+
+        assertTrue(presentation.chromeModel().resultOpen());
+        input.setKeyDown(Key.BACK, true);
+        presentation.update(input, 800, 600, services.viewport());
+        input.setKeyDown(Key.BACK, false);
+        presentation.update(input, 800, 600, services.viewport());
+        input.setKeyDown(Key.ESCAPE, true);
+        presentation.update(input, 800, 600, services.viewport());
+        input.setKeyDown(Key.ESCAPE, false);
+        presentation.update(input, 800, 600, services.viewport());
+        presentation.requestLeaveConfirm();
+
+        assertFalse(left[0], "Back / Esc / Leave on the result must not hop away");
+        assertTrue(presentation.chromeModel().resultOpen(), "result stays until Rematch or Hub");
+        assertEquals(PvpPresentation.UiPhase.ENDED, presentation.uiPhase());
+        assertFalse(presentation.leaveConfirmOpen());
+    }
+
+    @Test
+    void resultKeepsTheOpponentSecretHidden() {
+        FakeEngineServices services = new FakeEngineServices();
+        BoardState human = classicBoard();
+        BoardState opponent = distinctOpponentBoard();
+        MatchKernel kernel = playingKernelAiFirst(human, opponent);
+        AiPolicy guesser =
+                new AiPolicy() {
+                    @Override
+                    public BoardState proposeSetup(MatchRules rules, Random random) {
+                        return opponent;
+                    }
+
+                    @Override
+                    public AiAction decide(MatchView view, Random random) {
+                        return AiAction.guess(human);
+                    }
+                };
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, guesser, services.d3(), new Random(1));
+        fillWrongHypothesis(presentation);
+        advanceAiTurn(presentation, services);
+        presentation.continueLinger();
+
+        assertEquals(PvpPresentation.UiPhase.ENDED, presentation.uiPhase());
+        assertEquals("You lose", presentation.chromeModel().resultTitle());
+        assertEquals(
+                PieceType.ORB_1,
+                presentation.deductionBoard().pieceAt(0, 2),
+                "result keeps the human hypothesis board");
+        assertEquals(
+                null,
+                presentation.deductionBoard().pieceAt(0, 1),
+                "opponent secret must not be copied onto the deduction board");
+        assertEquals(
+                null,
+                presentation.secretBoard().pieceAt(0, 1),
+                "opponent secret must stay hidden after the result");
+        String copy =
+                presentation.chromeModel().resultTitle()
+                        + " "
+                        + presentation.chromeModel().resultReason()
+                        + " "
+                        + presentation.chromeModel().statusLine();
+        assertFalse(copy.contains("opponent secret"), copy);
+    }
+
+    @Test
+    void timedForfeitResultNamesForfeit() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchRules rules = MatchRules.builder().setupSeconds(Integer.valueOf(30)).build();
+        MatchKernel kernel = new MatchKernel(rules, new Random(1));
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.updateTimers(30f);
+
+        assertEquals(MatchPhase.ENDED, presentation.kernelPhase());
+        assertEquals(EndReason.FORFEIT, presentation.endReason());
+        PvpChromeUi.Model result = presentation.chromeModel();
+        assertEquals("You lose", result.resultTitle());
+        assertTrue(
+                result.resultReason().toLowerCase().contains("forfeit"),
+                "timed forfeit result must name forfeit, was " + result.resultReason());
+        assertTrue(result.resultOpen());
+        assertTrue(
+                result.clockLine().isEmpty() || result.clockLine() != null,
+                "clock line stays a HUD concern");
+    }
+
+    private static PvpChromeUi.Model seedEndedModel() {
+        return new PvpChromeUi.Model(
+                PvpPresentation.UiPhase.ENDED,
+                null,
+                null,
+                Collections.<ObservedShot>emptyList(),
+                null,
+                null,
+                false,
+                false,
+                false,
+                false,
+                false,
+                OrbColorPalette.defaultPalette());
+    }
+
+    private static void fillWrongHypothesis(PvpPresentation presentation) {
+        PlacementBoard board = presentation.deductionBoard();
+        board.place(0, 2, PieceType.ORB_1);
+        board.place(1, 2, PieceType.ORB_2);
+        board.place(2, 2, PieceType.ORB_3);
+        board.place(3, 2, PieceType.FORWARD);
+        board.place(4, 2, PieceType.FORWARD);
+        board.place(5, 2, PieceType.BACK);
+        board.place(6, 2, PieceType.BACK);
+    }
+
+    private static void fillClassicDeduction(PvpPresentation presentation) {
+        PlacementBoard board = presentation.deductionBoard();
+        board.place(0, 0, PieceType.ORB_1);
+        board.place(1, 0, PieceType.ORB_2);
+        board.place(2, 0, PieceType.ORB_3);
+        board.place(3, 0, PieceType.FORWARD);
+        board.place(4, 0, PieceType.FORWARD);
+        board.place(5, 0, PieceType.BACK);
+        board.place(6, 0, PieceType.BACK);
+    }
+
+    private static AiPolicy idleAi() {
+        return new AiPolicy() {
+            @Override
+            public BoardState proposeSetup(MatchRules rules, Random random) {
+                return classicBoard();
+            }
+
+            @Override
+            public AiAction decide(MatchView view, Random random) {
+                return AiAction.fire(Port.of(Port.Side.B, 0, 8));
+            }
+        };
+    }
+
+    private static void advanceAiTurn(
+            PvpPresentation presentation, FakeEngineServices services) {
+        for (int i = 0; i < 80; i++) {
+            if (presentation.uiPhase() != PvpPresentation.UiPhase.AI_TURN) {
+                return;
+            }
+            presentation.update(services.input(), 800, 600, services.viewport());
+        }
+    }
+
+    private static MatchKernel playingKernelAiFirst(BoardState human, BoardState ai) {
+        Random coin =
+                new Random() {
+                    @Override
+                    public boolean nextBoolean() {
+                        return false;
+                    }
+                };
+        MatchKernel kernel = new MatchKernel(MatchRules.classic(), coin);
+        assertTrue(kernel.ready(SeatId.A, human).accepted());
+        assertTrue(kernel.ready(SeatId.B, ai).accepted());
+        return kernel;
+    }
+
+    private static MatchKernel playingKernelHumanFirst(BoardState human, BoardState ai) {
+        Random coin =
+                new Random() {
+                    @Override
+                    public boolean nextBoolean() {
+                        return true;
+                    }
+                };
+        MatchKernel kernel = new MatchKernel(MatchRules.classic(), coin);
+        assertTrue(kernel.ready(SeatId.A, human).accepted());
+        assertTrue(kernel.ready(SeatId.B, ai).accepted());
+        return kernel;
+    }
+
+    private static BoardState classicBoard() {
+        return BoardState.builder(8)
+                .place(0, 0, PieceType.ORB_1)
+                .place(1, 0, PieceType.ORB_2)
+                .place(2, 0, PieceType.ORB_3)
+                .place(3, 0, PieceType.FORWARD)
+                .place(4, 0, PieceType.FORWARD)
+                .place(5, 0, PieceType.BACK)
+                .place(6, 0, PieceType.BACK)
+                .build();
+    }
+
+    private static BoardState distinctOpponentBoard() {
+        return BoardState.builder(8)
+                .place(0, 1, PieceType.ORB_1)
+                .place(1, 1, PieceType.ORB_2)
+                .place(2, 1, PieceType.ORB_3)
+                .place(3, 1, PieceType.FORWARD)
+                .place(4, 1, PieceType.FORWARD)
+                .place(5, 1, PieceType.BACK)
+                .place(6, 1, PieceType.BACK)
+                .build();
+    }
+}

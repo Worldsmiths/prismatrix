@@ -119,7 +119,7 @@ public final class PrismatrixGame implements WorldsmithsGame {
         lastPvpTactician = tactician;
     }
 
-    MatchDraft lastPvpDraft() {
+    public MatchDraft lastPvpDraft() {
         return lastPvpDraft;
     }
 

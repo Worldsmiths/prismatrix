@@ -49,8 +49,20 @@ public final class PvpChromeUi {
     public static final String ID_LEAVE_CONFIRM_TITLE = "pvp-leave-confirm-title";
     public static final String ID_LEAVE_CONFIRM_COPY = "pvp-leave-confirm-copy";
     public static final String ID_LEAVE_CONFIRM_ROW = "pvp-leave-confirm-row";
+    public static final String ID_RESULT_BODY = "pvp-result-body";
+    public static final String ID_RESULT_TITLE = "pvp-result-title";
+    public static final String ID_RESULT_REASON = "pvp-result-reason";
+    public static final String ID_RESULT_ROW = "pvp-result-row";
+    public static final String LABEL_FORFEIT = "forfeit";
     public static final String ID_STAY = "pvp-stay";
     public static final String ID_CONFIRM_LEAVE = "pvp-confirm-leave";
+    public static final String ID_REMATCH = "pvp-rematch";
+    public static final String ID_RESULT_HUB = "pvp-result-hub";
+    public static final String LABEL_REMATCH = "Rematch";
+    public static final String LABEL_HUB = "Hub";
+    public static final String LABEL_YOU_WIN = "You win";
+    public static final String LABEL_YOU_LOSE = "You lose";
+    public static final String LABEL_CORRECT_GUESS = "Correct Guess";
     public static final String ID_TRAY_ORB_1 = "pvp-tray-orb-1";
     public static final String ID_TRAY_ORB_2 = "pvp-tray-orb-2";
     public static final String ID_TRAY_ORB_3 = "pvp-tray-orb-3";
@@ -101,6 +113,14 @@ public final class PvpChromeUi {
         seedMeasureOnce(kit, LABEL_STAY, 40f);
         seedMeasureOnce(kit, LABEL_LEAVE_MATCH, 96f);
         seedMeasureOnce(kit, LABEL_LEAVE_CONFIRM_COPY, 280f);
+        seedMeasureOnce(kit, LABEL_REMATCH, 64f);
+        seedMeasureOnce(kit, LABEL_HUB, 32f);
+        seedMeasureOnce(kit, LABEL_YOU_WIN, 64f);
+        seedMeasureOnce(kit, LABEL_YOU_LOSE, 72f);
+        seedMeasureOnce(kit, LABEL_CORRECT_GUESS, 96f);
+        seedMeasureOnce(kit, LABEL_FORFEIT, 56f);
+        seedHudText(kit, model.resultTitle());
+        seedHudText(kit, model.resultReason());
         seedMeasureOnce(kit, LABEL_ORB_1, 16f);
         seedMeasureOnce(kit, LABEL_ORB_2, 16f);
         seedMeasureOnce(kit, LABEL_ORB_3, 16f);
@@ -262,27 +282,67 @@ public final class PvpChromeUi {
         return leaves;
     }
 
-    /** One Modal slot for Confirm Leave. Call once per retained chrome tree. */
-    public static ConfirmLeaves buildLeaveConfirm(UiKit kit) {
+    /** One Modal slot for Confirm Leave and the result body. Call once per retained chrome tree. */
+    public static ModalLeaves buildModal(UiKit kit) {
         if (kit == null) {
             throw new NullPointerException("kit");
         }
         ModalOverlay modal = kit.modalOverlay(ID_LEAVE_CONFIRM);
         modal.dismissOnCancel(false);
-        VBox body = kit.vbox(ID_LEAVE_CONFIRM_BODY);
-        body.add(kit.label(ID_LEAVE_CONFIRM_TITLE, LABEL_LEAVE_MATCH));
-        body.add(kit.label(ID_LEAVE_CONFIRM_COPY, LABEL_LEAVE_CONFIRM_COPY));
-        HBox row = kit.hbox(ID_LEAVE_CONFIRM_ROW);
+        VBox leaveBody = kit.vbox(ID_LEAVE_CONFIRM_BODY);
+        leaveBody.add(kit.label(ID_LEAVE_CONFIRM_TITLE, LABEL_LEAVE_MATCH));
+        leaveBody.add(kit.label(ID_LEAVE_CONFIRM_COPY, LABEL_LEAVE_CONFIRM_COPY));
+        HBox leaveRow = kit.hbox(ID_LEAVE_CONFIRM_ROW);
         Button stay = kit.button(ID_STAY, LABEL_STAY);
         Button leave = kit.button(ID_CONFIRM_LEAVE, LABEL_LEAVE);
-        row.add(stay);
-        row.add(leave);
-        body.add(row);
-        modal.add(body);
+        leaveRow.add(stay);
+        leaveRow.add(leave);
+        leaveBody.add(leaveRow);
+        modal.add(leaveBody);
         kit.focusScope().add(stay);
         kit.focusScope().add(leave);
+
+        VBox resultBody = kit.vbox(ID_RESULT_BODY);
+        Label title = kit.label(ID_RESULT_TITLE, LABEL_YOU_WIN);
+        Label reason = kit.label(ID_RESULT_REASON, LABEL_CORRECT_GUESS);
+        resultBody.add(title);
+        resultBody.add(reason);
+        HBox resultRow = kit.hbox(ID_RESULT_ROW);
+        Button rematch = kit.button(ID_REMATCH, LABEL_REMATCH);
+        Button hub = kit.button(ID_RESULT_HUB, LABEL_HUB);
+        resultRow.add(rematch);
+        resultRow.add(hub);
+        resultBody.add(resultRow);
+        modal.add(resultBody);
+        kit.focusScope().add(rematch);
+        kit.focusScope().add(hub);
+
+        leaveBody.visible(false);
+        resultBody.visible(false);
         modal.visible(false);
-        return new ConfirmLeaves(modal, stay, leave);
+        return new ModalLeaves(
+                modal, leaveBody, stay, leave, resultBody, title, reason, rematch, hub);
+    }
+
+    /** One Modal slot for Confirm Leave. Call once per retained chrome tree. */
+    public static ConfirmLeaves buildLeaveConfirm(UiKit kit) {
+        ModalLeaves modal = buildModal(kit);
+        return new ConfirmLeaves(modal.modal, modal.stay, modal.leave);
+    }
+
+    public static void applyModal(ModalLeaves leaves, Model model) {
+        if (leaves == null || model == null) {
+            throw new NullPointerException();
+        }
+        boolean result = model.resultOpen() && !model.leaveConfirmOpen;
+        boolean confirm = model.leaveConfirmOpen && !result;
+        leaves.leaveBody.visible(confirm);
+        leaves.resultBody.visible(result);
+        leaves.modal.visible(confirm || result);
+        if (result) {
+            leaves.title.text(model.resultTitle());
+            leaves.reason.text(model.resultReason());
+        }
     }
 
     public static final class ConfirmLeaves {
@@ -294,6 +354,39 @@ public final class PvpChromeUi {
             this.modal = modal;
             this.stay = stay;
             this.leave = leave;
+        }
+    }
+
+    public static final class ModalLeaves {
+        public final ModalOverlay modal;
+        public final VBox leaveBody;
+        public final Button stay;
+        public final Button leave;
+        public final VBox resultBody;
+        public final Label title;
+        public final Label reason;
+        public final Button rematch;
+        public final Button hub;
+
+        ModalLeaves(
+                ModalOverlay modal,
+                VBox leaveBody,
+                Button stay,
+                Button leave,
+                VBox resultBody,
+                Label title,
+                Label reason,
+                Button rematch,
+                Button hub) {
+            this.modal = modal;
+            this.leaveBody = leaveBody;
+            this.stay = stay;
+            this.leave = leave;
+            this.resultBody = resultBody;
+            this.title = title;
+            this.reason = reason;
+            this.rematch = rematch;
+            this.hub = hub;
         }
     }
 
@@ -351,7 +444,11 @@ public final class PvpChromeUi {
         leaves.trayOrb3.visible(model.showTray);
         leaves.trayForward.visible(model.showTray);
         leaves.trayBack.visible(model.showTray);
-        leaves.leave.visible(true);
+        boolean ended = model.phase == PvpPresentation.UiPhase.ENDED;
+        leaves.leave.visible(!ended);
+        if (ended) {
+            leaves.actions.visible(false);
+        }
     }
 
     /** View-model for one chrome rebuild (phase, verbs, HUD readout). */
@@ -375,6 +472,8 @@ public final class PvpChromeUi {
         public final HistoryMode historyMode;
         public final Integer guessesLeft;
         public final String clockLine;
+        public final SeatId winner;
+        public final EndReason endReason;
 
         public Model(
                 PvpPresentation.UiPhase phase,
@@ -549,6 +648,8 @@ public final class PvpChromeUi {
             this.historyMode = historyMode == null ? HistoryMode.FULL : historyMode;
             this.guessesLeft = null;
             this.clockLine = "";
+            this.winner = null;
+            this.endReason = null;
         }
 
         public Model(
@@ -590,6 +691,53 @@ public final class PvpChromeUi {
             this.historyMode = historyMode == null ? HistoryMode.FULL : historyMode;
             this.guessesLeft = guessesLeft;
             this.clockLine = clockLine == null ? "" : clockLine;
+            this.winner = null;
+            this.endReason = null;
+        }
+
+        public Model(
+                PvpPresentation.UiPhase phase,
+                PlacementBoard trayBoard,
+                FireObservation firerHud,
+                List<ObservedShot> fireLog,
+                Port practicePort,
+                Integer practiceColorMask,
+                boolean inputLocked,
+                boolean canReady,
+                boolean canFire,
+                boolean canGuess,
+                boolean showTray,
+                OrbColorPalette palette,
+                boolean leaveConfirmOpen,
+                SeatId firstSeat,
+                SeatId humanSeat,
+                boolean guessMiss,
+                HistoryMode historyMode,
+                Integer guessesLeft,
+                String clockLine,
+                SeatId winner,
+                EndReason endReason) {
+            this.phase = phase;
+            this.trayBoard = trayBoard;
+            this.firerHud = firerHud;
+            this.fireLog = fireLog == null ? Collections.<ObservedShot>emptyList() : fireLog;
+            this.practicePort = practicePort;
+            this.practiceColorMask = practiceColorMask;
+            this.inputLocked = inputLocked;
+            this.canReady = canReady;
+            this.canFire = canFire;
+            this.canGuess = canGuess;
+            this.showTray = showTray;
+            this.palette = palette == null ? OrbColorPalette.defaultPalette() : palette;
+            this.leaveConfirmOpen = leaveConfirmOpen;
+            this.firstSeat = firstSeat;
+            this.humanSeat = humanSeat == null ? SeatId.A : humanSeat;
+            this.guessMiss = guessMiss;
+            this.historyMode = historyMode == null ? HistoryMode.FULL : historyMode;
+            this.guessesLeft = guessesLeft;
+            this.clockLine = clockLine == null ? "" : clockLine;
+            this.winner = winner;
+            this.endReason = endReason;
         }
 
         public static Model forPresentation(
@@ -632,7 +780,9 @@ public final class PvpChromeUi {
                     presentation.guessMissBanner(),
                     presentation.historyMode(),
                     presentation.guessesLeft(),
-                    clockLineFor(presentation));
+                    clockLineFor(presentation),
+                    presentation.winner(),
+                    presentation.endReason());
         }
 
         static String clockLineFor(PvpPresentation presentation) {
@@ -746,6 +896,27 @@ public final class PvpChromeUi {
                 return "";
             }
             return firstSeat == humanSeat ? "You start" : "Opponent starts";
+        }
+
+        public String resultTitle() {
+            if (!resultOpen() || winner == null) {
+                return "";
+            }
+            return winner == humanSeat ? LABEL_YOU_WIN : LABEL_YOU_LOSE;
+        }
+
+        public String resultReason() {
+            if (!resultOpen() || endReason == null) {
+                return "";
+            }
+            if (endReason == EndReason.WIN) {
+                return LABEL_CORRECT_GUESS;
+            }
+            return LABEL_FORFEIT;
+        }
+
+        public boolean resultOpen() {
+            return phase == PvpPresentation.UiPhase.ENDED;
         }
 
         public String statusLine() {

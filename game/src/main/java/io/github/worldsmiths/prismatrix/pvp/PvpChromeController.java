@@ -25,8 +25,9 @@ public final class PvpChromeController {
     private int viewportHeight = 600;
     private Insets viewportInsets = Insets.ZERO;
     private PvpChromeUi.ChromeLeaves leaves;
-    private PvpChromeUi.ConfirmLeaves confirmLeaves;
+    private PvpChromeUi.ModalLeaves modalLeaves;
     private boolean leaveConfirmOpen;
+    private boolean resultOpen;
 
     public PvpChromeController(UiKit kit, Font measureFont) {
         if (kit == null) {
@@ -67,7 +68,7 @@ public final class PvpChromeController {
         } else {
             apply(model);
         }
-        setLeaveConfirmOpen(model.leaveConfirmOpen);
+        setModal(model);
         layoutAnchored();
     }
 
@@ -133,11 +134,11 @@ public final class PvpChromeController {
     /** True when {@code (x, y)} sits on a PvP chrome control, including min-hit expansion. */
     public boolean hitsControl(float x, float y) {
         layoutAnchored();
-        if (leaveConfirmOpen) {
+        if (leaveConfirmOpen || resultOpen) {
             return true;
         }
         for (Button button : buttonsById.values()) {
-            if (isConfirmButton(button) || !button.visible()) {
+            if (isModalButton(button) || !button.visible()) {
                 continue;
             }
             UiBounds bounds = button.bounds();
@@ -152,8 +153,9 @@ public final class PvpChromeController {
     public void clear() {
         buttonsById.clear();
         leaves = null;
-        confirmLeaves = null;
+        modalLeaves = null;
         leaveConfirmOpen = false;
+        resultOpen = false;
         kit.clear();
     }
 
@@ -169,21 +171,27 @@ public final class PvpChromeController {
         seedFakeMeasures(model);
         leaves = PvpChromeUi.build(kit, model);
         remember(leaves);
-        confirmLeaves = PvpChromeUi.buildLeaveConfirm(kit);
-        rememberButton(confirmLeaves.stay);
-        rememberButton(confirmLeaves.leave);
+        modalLeaves = PvpChromeUi.buildModal(kit);
+        rememberButton(modalLeaves.stay);
+        rememberButton(modalLeaves.leave);
+        rememberButton(modalLeaves.rematch);
+        rememberButton(modalLeaves.hub);
     }
 
-    private void setLeaveConfirmOpen(boolean open) {
-        leaveConfirmOpen = open;
-        if (confirmLeaves != null) {
-            confirmLeaves.modal.visible(open);
+    private void setModal(PvpChromeUi.Model model) {
+        leaveConfirmOpen = model.leaveConfirmOpen && !model.resultOpen();
+        resultOpen = model.resultOpen() && !leaveConfirmOpen;
+        if (modalLeaves != null) {
+            PvpChromeUi.applyModal(modalLeaves, model);
         }
     }
 
-    private boolean isConfirmButton(Button button) {
-        return confirmLeaves != null
-                && (button == confirmLeaves.stay || button == confirmLeaves.leave);
+    private boolean isModalButton(Button button) {
+        return modalLeaves != null
+                && (button == modalLeaves.stay
+                        || button == modalLeaves.leave
+                        || button == modalLeaves.rematch
+                        || button == modalLeaves.hub);
     }
 
     private void seedFakeMeasures(PvpChromeUi.Model model) {

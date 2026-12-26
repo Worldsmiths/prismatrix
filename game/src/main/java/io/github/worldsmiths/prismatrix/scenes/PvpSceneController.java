@@ -76,6 +76,14 @@ public final class PvpSceneController implements SceneController {
                         runtime.hopTo(HubSceneController.instance());
                     }
                 });
+        presentation.setOnRematch(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        runtime.matchDraft().copyFrom(runtime.lastPvpDraft());
+                        runtime.hopTo(PvpSceneController.instance());
+                    }
+                });
         applyChromeViewport(runtime);
         chrome.sync(presentation.chromeModel());
     }

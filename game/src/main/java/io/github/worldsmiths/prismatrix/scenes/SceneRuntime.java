@@ -61,6 +61,10 @@ public final class SceneRuntime {
         game.setLastPvpDraft(draft);
     }
 
+    public MatchDraft lastPvpDraft() {
+        return game.lastPvpDraft();
+    }
+
     public void resetMatchDraft() {
         game.resetMatchDraft();
     }

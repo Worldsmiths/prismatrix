@@ -567,8 +567,9 @@ class PvpPresentationTest {
 
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.ENDED);
         presentation.requestLeaveConfirm();
-        assertTrue(left[0], "ENDED Back/Leave still exits until the result modal lands");
+        assertFalse(left[0], "ENDED Back/Leave must not hop away; Rematch or Hub is required");
         assertFalse(presentation.leaveConfirmOpen());
+        assertTrue(presentation.chromeModel().resultOpen());
     }
 
     @Test
