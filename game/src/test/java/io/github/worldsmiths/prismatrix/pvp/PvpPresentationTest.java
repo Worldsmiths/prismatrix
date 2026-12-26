@@ -257,7 +257,7 @@ class PvpPresentationTest {
 
     @Test
     void blindHistoryAfterContinueHidesLingerAndLog() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(

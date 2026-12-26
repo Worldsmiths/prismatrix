@@ -9,6 +9,7 @@ import io.github.worldsmiths.core.FakeDraw2D;
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
 import io.github.worldsmiths.core.Font;
+import io.github.worldsmiths.prismatrix.PlayMetrics;
 import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.UiBounds;
@@ -55,7 +56,7 @@ class PvpChromeUiTest {
 
         assertTrue(
                 containsTexturedRegion(services.draw2d().commands(), PrismatrixTheme.PANEL_NINE),
-                "PvP TOP dock Panel must paint Theme nine-slice " + PrismatrixTheme.PANEL_NINE);
+                "PvP TOP nested card must paint Theme nine-slice " + PrismatrixTheme.PANEL_NINE);
         assertTrue(
                 contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, PvpChromeUi.ID_READY)
                         || contains(
@@ -193,6 +194,46 @@ class PvpChromeUiTest {
                             + " history="
                             + history.y);
         }
+    }
+
+    @Test
+    void fireAndLeaveMeetMinHitHeightOnPhoneLogicalSize() {
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model =
+                model(PvpPresentation.UiPhase.OWN_TURN, false, true, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        UiBounds fire = chrome.buttonBounds(PvpChromeUi.ID_FIRE);
+        UiBounds leave = chrome.buttonBounds(PvpChromeUi.ID_LEAVE);
+        assertTrue(
+                fire.height >= PlayMetrics.MIN_HIT - 0.01f,
+                "Fire min-hit height 48, height=" + fire.height);
+        assertTrue(
+                leave.height >= PlayMetrics.MIN_HIT - 0.01f,
+                "Leave min-hit height 48, height=" + leave.height);
+    }
+
+    @Test
+    void continueMeetsMinHitHeightOnPhoneLogicalSize() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        presentation.practicePort(Port.of(Port.Side.T, 0, 8));
+        presentation.fireAsHuman(Port.of(Port.Side.T, 0, 8));
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model fireModel = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, fireModel);
+        chrome.sync(fireModel);
+        chrome.draw(services.draw2d(), font);
+
+        UiBounds cont = chrome.buttonBounds(PvpChromeUi.ID_CONTINUE);
+        assertTrue(
+                cont.height >= PlayMetrics.MIN_HIT - 0.01f,
+                "Continue min-hit height 48, height=" + cont.height);
     }
 
     @Test

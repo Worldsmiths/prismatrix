@@ -24,6 +24,7 @@ public final class PvpChromeUi {
 
     public static final String ID_ROOT = "pvp-chrome-root";
     public static final String ID_TOP = "pvp-dock-top";
+    public static final String ID_TOP_CARD = "pvp-top-card";
     public static final String ID_BOTTOM = "pvp-dock-bottom";
     public static final String ID_HUD_STATUS = "pvp-hud-status";
     public static final String ID_HUD_STARTER = "pvp-hud-starter";
@@ -185,22 +186,23 @@ public final class PvpChromeUi {
             throw new NullPointerException("model");
         }
         kit.setTheme(PrismatrixTheme.restyle());
-        Panel top = kit.panel(ID_TOP);
-        top.pad(4f);
+        VBox top = kit.vbox(ID_TOP);
+        Panel skin = kit.panel(ID_TOP_CARD);
+        skin.pad(4f);
         Label status = kit.label(ID_HUD_STATUS, model.phaseLine());
-        top.add(status);
+        skin.add(status);
         Label starter = kit.label(ID_HUD_STARTER, model.starterLine());
-        top.add(starter);
+        skin.add(starter);
         Label practice = kit.label(ID_HUD_PRACTICE, PRACTICE_LABEL);
-        top.add(practice);
+        skin.add(practice);
         Label miss = kit.label(ID_HUD_MISS, LABEL_MISS);
-        top.add(miss);
+        skin.add(miss);
         Label clock = kit.label(ID_HUD_CLOCK, model.clockLine());
-        top.add(clock);
+        skin.add(clock);
         Label guesses = kit.label(ID_HUD_GUESSES, model.guessesLeftLine());
-        top.add(guesses);
+        skin.add(guesses);
         Label linger = kit.label(ID_HUD_LINGER, model.lingerLine());
-        top.add(linger);
+        skin.add(linger);
         Scroll history = kit.scroll(ID_HISTORY);
         history.viewportHeight(HISTORY_VIEW_HEIGHT);
         VBox historyList = kit.vbox(ID_HISTORY_LIST);
@@ -211,7 +213,8 @@ public final class PvpChromeUi {
             historyRows.add(row);
         }
         history.add(historyList);
-        top.add(history);
+        skin.add(history);
+        top.add(skin);
         kit.dock(top, Dock.TOP);
 
         VBox bottom = kit.vbox(ID_BOTTOM);
@@ -988,7 +991,7 @@ public final class PvpChromeUi {
     }
 
     public static final class ChromeLeaves {
-        public final Panel top;
+        public final VBox top;
         public final VBox bottom;
         public final Label status;
         public final Label starter;
@@ -1014,7 +1017,7 @@ public final class PvpChromeUi {
         public final Button trayBack;
 
         ChromeLeaves(
-                Panel top,
+                VBox top,
                 VBox bottom,
                 Label status,
                 Label starter,
