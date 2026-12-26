@@ -550,7 +550,7 @@ public final class PvpPresentation {
         if (uiPhase == UiPhase.FIRE_RESULT) {
             holdFireResult = false;
             boardView.clearFireResultPorts();
-            // Keep lastFirerHud text until AI Fire overwrites; ports clear on dismiss.
+            lastFirerHud = null;
             syncPhaseFromKernel();
             return;
         }
