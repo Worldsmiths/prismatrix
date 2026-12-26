@@ -81,6 +81,7 @@ class PresentationTest {
 
     private static Presentation pitched(PuzzleMode puzzle, FakeEngineServices services) {
         services.ui().putFont("fonts/hud.fnt");
+        io.github.worldsmiths.prismatrix.PrismatrixTheme.seedFakeTextures(services.textures());
         services.graphics().setSize(W, H);
         services.viewport().onWindowResize(W, H);
         Font font = services.ui().createFont("fonts/hud.fnt");

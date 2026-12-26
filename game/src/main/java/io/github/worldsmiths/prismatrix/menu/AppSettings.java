@@ -6,10 +6,10 @@ import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.HBox;
 import io.github.worldsmiths.core.ui.Label;
 import io.github.worldsmiths.core.ui.Slider;
-import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.Toggle;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.VBox;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 
 /** Pure builder for App Settings (locale + music / volume prefs). */
 public final class AppSettings {
@@ -53,7 +53,7 @@ public final class AppSettings {
         if (save == null) {
             throw new NullPointerException("save");
         }
-        kit.setTheme(Theme.defaults());
+        kit.setTheme(PrismatrixTheme.restyle());
         VBox menu = kit.vbox(ID_MENU);
         menu.add(kit.labelKey(ID_TITLE, TR_TITLE));
 

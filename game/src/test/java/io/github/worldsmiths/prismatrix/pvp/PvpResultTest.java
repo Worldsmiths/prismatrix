@@ -10,6 +10,7 @@ import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.UiBounds;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
@@ -24,7 +25,7 @@ class PvpResultTest {
 
     @Test
     void winningHumanGuessShowsYouWinCorrectGuessRematchAndHub() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -51,7 +52,7 @@ class PvpResultTest {
 
     @Test
     void losingAiGuessAfterLingerShowsYouLoseAndCorrectGuess() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
         AiPolicy guesser =
                 new AiPolicy() {
@@ -87,7 +88,7 @@ class PvpResultTest {
 
     @Test
     void resultChromeShowsRematchAndHub() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         services.graphics().setSize(360, 640);
         services.viewport().onWindowResize(360, 640);
         services.ui().putFont("fonts/hud.fnt");
@@ -119,7 +120,7 @@ class PvpResultTest {
 
     @Test
     void androidBackDoesNotDismissTheResult() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -159,7 +160,7 @@ class PvpResultTest {
 
     @Test
     void resultKeepsTheOpponentSecretHidden() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         BoardState human = classicBoard();
         BoardState opponent = distinctOpponentBoard();
         MatchKernel kernel = playingKernelAiFirst(human, opponent);
@@ -207,7 +208,7 @@ class PvpResultTest {
 
     @Test
     void timedForfeitResultNamesForfeit() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchRules rules = MatchRules.builder().setupSeconds(Integer.valueOf(30)).build();
         MatchKernel kernel = new MatchKernel(rules, new Random(1));
         PvpPresentation presentation =
@@ -316,6 +317,12 @@ class PvpResultTest {
         assertTrue(kernel.ready(SeatId.A, human).accepted());
         assertTrue(kernel.ready(SeatId.B, ai).accepted());
         return kernel;
+    }
+
+    private static FakeEngineServices fakeServices() {
+        FakeEngineServices services = new FakeEngineServices();
+        PrismatrixTheme.seedFakeTextures(services.textures());
+        return services;
     }
 
     private static BoardState classicBoard() {

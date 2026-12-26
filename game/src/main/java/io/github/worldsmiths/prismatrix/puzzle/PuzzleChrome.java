@@ -5,8 +5,8 @@ import io.github.worldsmiths.core.EngineException;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.HBox;
 import io.github.worldsmiths.core.ui.Label;
-import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiKit;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.core.ui.VBox;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
@@ -57,7 +57,7 @@ public final class PuzzleChrome {
         if (puzzle == null) {
             throw new NullPointerException("puzzle");
         }
-        kit.setTheme(Theme.defaults());
+        kit.setTheme(PrismatrixTheme.restyle());
 
         VBox root = kit.vbox(ID_ROOT);
         Label remaining = kit.label(ID_HUD_REMAINING, remainingText(puzzle));

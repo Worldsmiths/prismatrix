@@ -274,10 +274,12 @@ class PlayViewportTest {
         PlayMetrics.configurePhoneViewport(services.viewport());
         services.viewport().onWindowResize(windowW, windowH);
         services.ui().putFont("fonts/hud.fnt");
+        PrismatrixTheme.seedFakeTextures(services.textures());
         return services;
     }
 
     private static Presentation pitched(FakeEngineServices services, PuzzleMode puzzle) {
+        PrismatrixTheme.seedFakeTextures(services.textures());
         Font font = services.ui().createFont("fonts/hud.fnt");
         PuzzleUiController chrome = new PuzzleUiController(services.uiKit(), font);
         Presentation presentation = new Presentation(puzzle, services.d3(), chrome);

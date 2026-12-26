@@ -274,6 +274,11 @@ public final class PrismatrixGame implements WorldsmithsGame {
         String locale = services.save().getString(AppSettings.KEY_LOCALE, "en");
         services.localization().setLocale(locale);
         font = services.ui().createFont(HUD_FONT);
+        services.textures().preload(PrismatrixTheme.PANEL_NINE);
+        services.textures().preload(PrismatrixTheme.ALBEDO_BOARD);
+        services.textures().preload(PrismatrixTheme.ALBEDO_MIRROR);
+        services.textures().preload(PrismatrixTheme.ALBEDO_ORB);
+        services.textures().preload(PrismatrixTheme.ALBEDO_PORT);
         menuUi = new MenuUiController(services.uiKit(), font);
         runtime = new SceneRuntime(this, services, font);
         hopTo(HubSceneController.instance());

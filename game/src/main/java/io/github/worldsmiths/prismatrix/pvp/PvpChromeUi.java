@@ -7,10 +7,11 @@ import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.HBox;
 import io.github.worldsmiths.core.ui.Label;
 import io.github.worldsmiths.core.ui.ModalOverlay;
+import io.github.worldsmiths.core.ui.Panel;
 import io.github.worldsmiths.core.ui.Scroll;
-import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.VBox;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.Port;
 import io.github.worldsmiths.prismatrix.puzzle.PlacementBoard;
@@ -183,8 +184,9 @@ public final class PvpChromeUi {
         if (model == null) {
             throw new NullPointerException("model");
         }
-        kit.setTheme(Theme.defaults());
-        VBox top = kit.vbox(ID_TOP);
+        kit.setTheme(PrismatrixTheme.restyle());
+        Panel top = kit.panel(ID_TOP);
+        top.pad(4f);
         Label status = kit.label(ID_HUD_STATUS, model.phaseLine());
         top.add(status);
         Label starter = kit.label(ID_HUD_STARTER, model.starterLine());
@@ -983,7 +985,7 @@ public final class PvpChromeUi {
     }
 
     public static final class ChromeLeaves {
-        public final VBox top;
+        public final Panel top;
         public final VBox bottom;
         public final Label status;
         public final Label starter;
@@ -1009,7 +1011,7 @@ public final class PvpChromeUi {
         public final Button trayBack;
 
         ChromeLeaves(
-                VBox top,
+                Panel top,
                 VBox bottom,
                 Label status,
                 Label starter,

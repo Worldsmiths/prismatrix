@@ -4,11 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.worldsmiths.core.FakeDraw2D;
+import io.github.worldsmiths.core.FakeEngineServices;
+import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.pvp.MatchDraft;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class MatchSettingsTest {
@@ -148,6 +153,30 @@ class MatchSettingsTest {
     }
 
     @Test
+    void matchSettingsTitlePanelDrawsWithNineSliceSkin() {
+        FakeEngineServices services = new FakeEngineServices();
+        services.ui().putFont("fonts/hud.fnt");
+        Font font = services.ui().createFont("fonts/hud.fnt");
+        FakeUiKit kit = services.uiKit();
+        seedMeasures(kit);
+        services.textures()
+                .putTexture(
+                        PrismatrixTheme.PANEL_NINE,
+                        PrismatrixTheme.PANEL_NINE_TEXELS,
+                        PrismatrixTheme.PANEL_NINE_TEXELS);
+        kit.bindMeasure(font);
+        kit.setViewport(360, 640, Insets.ZERO, 1f);
+
+        MatchSettings.build(kit, MatchDraft.defaults());
+        kit.layout();
+        kit.draw(services.draw2d(), font);
+
+        assertTrue(
+                containsTexturedRegion(services.draw2d().commands(), PrismatrixTheme.PANEL_NINE),
+                "Match settings title Panel must paint Theme nine-slice " + PrismatrixTheme.PANEL_NINE);
+    }
+
+    @Test
     void applyExclusiveTierSelectsTacticianWithoutDisablingIt() {
         FakeUiKit kit = new FakeUiKit();
         seedMeasures(kit);
@@ -191,5 +220,14 @@ class MatchSettingsTest {
         kit.seedMeasureAdvance(MatchSettings.CAP_MATCH, 80f);
         kit.seedMeasureAdvance(MatchSettings.CAP_HISTORY, 56f);
         kit.seedMeasureAdvance(MatchSettings.LABEL_BACK, 32f);
+    }
+
+    private static boolean containsTexturedRegion(List<FakeDraw2D.Command> commands, String path) {
+        for (FakeDraw2D.Command command : commands) {
+            if (command.kind == FakeDraw2D.Command.Kind.TEXTURED_REGION && path.equals(command.path)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

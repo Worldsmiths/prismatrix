@@ -124,6 +124,7 @@ class AppSettingsPersistTest {
         FakeEngineServices services = new FakeEngineServices(durable);
         services.graphics().setSize(800, 600);
         services.ui().putFont(PrismatrixGame.HUD_FONT);
+        PrismatrixTheme.seedFakeTextures(services.textures());
         PrismatrixGameTest.seedPackagedStrings(services);
 
         FakeUiKit uiKit = services.uiKit();

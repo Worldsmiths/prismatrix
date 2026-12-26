@@ -1316,6 +1316,44 @@ class PrismatrixGameTest {
     }
 
     @Test
+    void sceneLoopPvpIdsStillActivateAfterRestyle() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.renderOverlay();
+        assertTrue(
+                game.menuUi().buttonBounds(MatchSettings.ID_START) != null,
+                "Match settings Start id stays after restyle");
+        game.enterPvpForTest(false);
+        fillClassic(game.pvpPresentationForTest().secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+
+        tapPvpChrome(input, game, PvpChromeUi.ID_READY);
+        assertEquals(MatchPhase.PLAYING, game.pvpPresentationForTest().kernelPhase());
+
+        reachOwnTurn(game, input);
+        game.pvpPresentationForTest().practicePort(Port.of(Port.Side.T, 0, 8));
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_FIRE);
+        assertEquals(
+                PvpPresentation.UiPhase.FIRE_RESULT, game.pvpPresentationForTest().uiPhase());
+
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_LEAVE);
+        assertTrue(game.pvpPresentationForTest().leaveConfirmOpen());
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_STAY);
+        assertFalse(game.pvpPresentationForTest().leaveConfirmOpen());
+
+        game.dispose();
+    }
+
+    @Test
     void sceneLoopPvpReadyActivatesAcrossTwoFrames() {
         FakeEngineServices services = bootServices(false);
         PrismatrixGame game = new PrismatrixGame();
@@ -1739,6 +1777,7 @@ class PrismatrixGameTest {
             services.files().putInternal(PrismatrixGame.FIRST_LEVEL_PATH, MINIMAL_LEVEL);
         }
         services.ui().putFont(PrismatrixGame.HUD_FONT);
+        PrismatrixTheme.seedFakeTextures(services.textures());
         services.graphics().setSize(800, 600);
         PlayMetrics.configurePhoneViewport(services.viewport());
         services.viewport().onWindowResize(800, 600);

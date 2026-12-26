@@ -162,6 +162,7 @@ class FakeScenesHopTest {
             services.files().putInternal(PrismatrixGame.FIRST_LEVEL_PATH, MINIMAL_LEVEL);
         }
         services.ui().putFont(PrismatrixGame.HUD_FONT);
+        PrismatrixTheme.seedFakeTextures(services.textures());
         services.graphics().setSize(800, 600);
         PrismatrixGameTest.seedPackagedStrings(services);
         PrismatrixGameTest.seedHubMeasures(services.uiKit());

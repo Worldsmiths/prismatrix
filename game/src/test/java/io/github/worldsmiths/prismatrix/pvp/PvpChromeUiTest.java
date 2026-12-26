@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.worldsmiths.core.FakeDraw2D;
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
 import io.github.worldsmiths.core.Font;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiPointers;
@@ -37,8 +39,30 @@ class PvpChromeUiTest {
         services.viewport().onWindowResize(800, 600);
         services.ui().putFont("fonts/hud.fnt");
         font = services.ui().createFont("fonts/hud.fnt");
+        PrismatrixTheme.seedFakeTextures(services.textures());
         chrome = new PvpChromeController(uiKit, font);
         UiPointers.reset();
+    }
+
+    @Test
+    void pvpChromeTopDockDrawsWithNineSliceSkin() {
+        PvpChromeUi.Model model =
+                model(PvpPresentation.UiPhase.OWN_TURN, false, true, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertTrue(
+                containsTexturedRegion(services.draw2d().commands(), PrismatrixTheme.PANEL_NINE),
+                "PvP TOP dock Panel must paint Theme nine-slice " + PrismatrixTheme.PANEL_NINE);
+        assertTrue(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, PvpChromeUi.ID_READY)
+                        || contains(
+                                uiKit.commands(), FakeUiKit.Command.Kind.CREATE, PvpChromeUi.ID_FIRE),
+                "restyle keeps Ready / Fire tap ids");
+        chrome.buttonBounds(PvpChromeUi.ID_LEAVE);
+        chrome.buttonBounds(PvpChromeUi.ID_FIRE);
+        chrome.buttonBounds(PvpChromeUi.ID_GUESS);
     }
 
     @Test
@@ -362,6 +386,15 @@ class PvpChromeUiTest {
             List<FakeUiKit.Command> commands, FakeUiKit.Command.Kind kind, String id) {
         for (FakeUiKit.Command command : commands) {
             if (command.kind == kind && id.equals(command.id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsTexturedRegion(List<FakeDraw2D.Command> commands, String path) {
+        for (FakeDraw2D.Command command : commands) {
+            if (command.kind == FakeDraw2D.Command.Kind.TEXTURED_REGION && path.equals(command.path)) {
                 return true;
             }
         }

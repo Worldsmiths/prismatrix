@@ -8,8 +8,10 @@ import io.github.worldsmiths.core.d3.ModelBuilder;
 import io.github.worldsmiths.core.d3.ModelInstance;
 import io.github.worldsmiths.core.d3.OrthographicCamera;
 import io.github.worldsmiths.core.d3.Ray;
+import io.github.worldsmiths.core.EngineException;
 import io.github.worldsmiths.core.d3.D3;
 import io.github.worldsmiths.core.viewport.Viewport;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.prismatrix.optics.BeamPathTint;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.Cell;
@@ -391,7 +393,20 @@ public final class BoardView {
         for (int ch = 0; ch < 3; ch++) {
             float[] c = colorPalette.rgbaForPiece(PieceType.orb(ch));
             orbModels[ch] =
-                    builder.createSphere(ORB_SIZE, ORB_SIZE, ORB_SIZE, 12, 12, c[0], c[1], c[2], 1f);
+                    builder.createSphereEmissive(
+                            ORB_SIZE,
+                            ORB_SIZE,
+                            ORB_SIZE,
+                            12,
+                            12,
+                            c[0],
+                            c[1],
+                            c[2],
+                            1f,
+                            strongerEmissive(c[0]),
+                            strongerEmissive(c[1]),
+                            strongerEmissive(c[2]),
+                            1f);
         }
         for (int mask = 0; mask < 8; mask++) {
             float[] c = colorPalette.rgba(mask);
@@ -400,13 +415,13 @@ public final class BoardView {
                             BEAM_THICK,
                             BEAM_THICK,
                             BEAM_UNIT,
-                            c[0],
-                            c[1],
-                            c[2],
+                            beamAlbedo(c[0]),
+                            beamAlbedo(c[1]),
+                            beamAlbedo(c[2]),
                             c[3],
-                            c[0],
-                            c[1],
-                            c[2],
+                            strongerEmissive(c[0]),
+                            strongerEmissive(c[1]),
+                            strongerEmissive(c[2]),
                             c[3]);
             portColorModels[mask] =
                     builder.createBox(PORT_PAD_W, PORT_PAD_H, PORT_PAD_D, c[0], c[1], c[2], 1f);
@@ -447,6 +462,7 @@ public final class BoardView {
         float cx = BoardPlane.boardCenterX(gridSize);
         float cz = BoardPlane.boardCenterZ(gridSize);
         boardInstance.setTranslation(cx, -0.025f, cz);
+        bindAlbedoMap(boardInstance, PrismatrixTheme.ALBEDO_BOARD);
         buildGrid();
         environment = d3.createEnvironment();
         environment.setAmbientLight(0.5f, 0.5f, 0.52f, 1f);
@@ -463,10 +479,12 @@ public final class BoardView {
             float z = i * BoardPlane.CELL;
             ModelInstance alongX = d3.createInstance(gridLineXModel);
             alongX.setTranslation(cx, gridY, z);
+            bindAlbedoMap(alongX, PrismatrixTheme.ALBEDO_BOARD);
             gridInstances.add(alongX);
             float x = i * BoardPlane.CELL;
             ModelInstance alongZ = d3.createInstance(gridLineZModel);
             alongZ.setTranslation(x, gridY, cz);
+            bindAlbedoMap(alongZ, PrismatrixTheme.ALBEDO_BOARD);
             gridInstances.add(alongZ);
         }
     }
@@ -545,6 +563,7 @@ public final class BoardView {
         ModelInstance inst = d3.createInstance(model);
         inst.setTranslationRotationScaling(
                 x, portY * scaleY, z, 0f, yawDeg, 0f, scaleXZ, scaleY, scaleXZ);
+        bindAlbedoMap(inst, PrismatrixTheme.ALBEDO_PORT);
         portInstances.add(inst);
     }
 
@@ -649,6 +668,7 @@ public final class BoardView {
                 1f,
                 1f,
                 1f);
+        bindAlbedoMap(inst, PrismatrixTheme.ALBEDO_MIRROR);
         return inst;
     }
 
@@ -665,6 +685,7 @@ public final class BoardView {
                 1f,
                 1f,
                 1f);
+        bindAlbedoMap(inst, PrismatrixTheme.ALBEDO_ORB);
         return inst;
     }
 
@@ -680,6 +701,7 @@ public final class BoardView {
                 1f,
                 1f,
                 1f);
+        bindAlbedoMap(inst, PrismatrixTheme.ALBEDO_ORB);
         return inst;
     }
 
@@ -796,6 +818,31 @@ public final class BoardView {
     private void requireCamera() {
         if (camera == null) {
             ensureSized(800, 600);
+        }
+    }
+
+    private static float beamAlbedo(float channel) {
+        return channel * 0.72f;
+    }
+
+    /** Stock emissive cannot exceed 1; lift each channel so beams and orbs read hotter. */
+    private static float strongerEmissive(float channel) {
+        return Math.min(1f, channel * 1.25f + 0.18f);
+    }
+
+    /**
+     * Binds a packaged albedo map. Bare {@code FakeD3()} tests have no texture bag; production and
+     * {@code FakeEngineServices} fail closed on a missing path.
+     */
+    private static void bindAlbedoMap(ModelInstance inst, String path) {
+        try {
+            inst.setAlbedoMap(path);
+        } catch (EngineException e) {
+            String message = e.getMessage();
+            if (message != null && message.contains("textures not wired")) {
+                return;
+            }
+            throw e;
         }
     }
 

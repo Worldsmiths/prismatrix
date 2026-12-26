@@ -53,17 +53,32 @@ Maps to plan **M1**; AC3–AC5.
 
 ---
 
-## M2 — Local PvP vs AI: Ready / Fire / Guess
+## M2 — Local PvP vs AI: restyled loop (founder PvP Done)
 
-Maps to plan **M2**; AC6–AC7.
+Maps to plan **M23** / T7 **AC23** / **V22**. This is the extended portrait Android smoke after art restyle. **Packaging a debug APK is not phone Done.** A green `android-debug-packaging` job does not sign this checklist.
 
-1. Hub → **PvP** → **Match settings** (**Start**, **Novice**, **Tactician**, **Colors**, **Back**).
-2. Leave **Novice** selected (default) → tap **Start** → Classic match vs AI.
-3. Use on-screen only: **Ready**, **Fire**, **Guess**, tray **`/`** **`\`**, place on board as prompted.
-4. **Incorrect Guess:** turn ends **without** a bonus **Fire** (watch AI/human fire budget).
-5. After human **Fire**, as **firer** observation: board must **not** draw opponent **visitedCells** path (owner-only path hygiene).
+Human check on a **portrait** device. Fake tests are not pixels. Restyle uses Theme colors, Panel nine-slice, albedo maps, and stronger emissive on current facades. Bloom / PBR / TraySlot / Net stay engine-next.
 
-**Pass:** Ready/Fire/Guess completable by touch; firer view clean.
+### Match settings knobs
+
+1. Hub → **PvP** → **Match settings**. Confirm exclusive radios: **Novice** / **Tactician**, **RYB** / **RGB**, **8×8** / **6×6**, **Orbs Only** / **Orbs + Mirrors**, **Unlimited** / **3** / **5**, setup **Off** / **30s**, match **Off** / **3 min**, history **Full** / **Last 3** / **Blind**. Selected choice stays enabled and labeled.
+2. Defaults: Novice, RYB, 8×8, Orbs Only, unlimited, untimed, history **Full**. **Start** and **Back** stay reachable without scrolling past them.
+3. Tap **Start** on defaults → Classic 8×8 match.
+
+### 8×8 and 6×6 placement + port taps
+
+4. On **8×8**, place 3 orbs and 4 mirrors from the tray. Remaining counts stay visible; **Ready** stays disabled until 3+4. Tap a **port** for **Practice — local preview**.
+5. Leave that match (Confirm Leave → **Leave** → Hub). Open Match settings, choose **6×6**, **Start**, and place 3+4 again.
+6. During live play with history **Full**, tap a **B-side port** to Practice or Fire. The port selects; the bottom tray and verbs do not cover that port.
+
+### Miss banner, Confirm Leave, Full history, result
+
+7. On the human turn, **Guess** incorrectly. Banner **Guess incorrect — turn lost** shows; the turn ends with no bonus Fire.
+8. History default **Full** lists own shots with entry, exit or ABSORB, and color. Opponent log stays hidden.
+9. **Leave**, Escape, or Android **Back** mid-match opens Confirm Leave with **Stay** and **Leave**. Stay keeps the match. Leave returns to Hub. Opponent secret stays hidden.
+10. Finish a match (win, lose, or forfeit). Result modal shows **You win** or **You lose**, reason, **Rematch**, and **Hub**. Android Back does not dismiss the result. **Rematch** starts a fresh match on the same settings; **Hub** returns to Hub.
+
+**Pass:** knobs, 6×6 and 8×8 placement, port taps, miss banner, Confirm Leave, Full history, and result Rematch or Hub all work on-screen.
 
 ---
 
@@ -115,8 +130,8 @@ Overlay chrome now uses `graphics.safeInsets()` and keeps scale `width/360`. Che
 | M2 PvP | | | |
 | M3 Settings + gutters + insets | | | |
 
-When all three pass on a real portrait device or emulator, M1 phone migration is **Done** for founder smoke (still excludes online Net, itch HTML, iOS CI).
+When all three pass on a real portrait device or emulator, founder phone smoke is **Done** for this increment (still excludes online Net, itch HTML, iOS CI). M2 is PvP Done only after the extended restyled loop is signed. A packaged APK alone is not that sign-off.
 
 ## Engine gaps (not blocking)
 
-Overlay bind now passes host `graphics.safeInsets()` and keeps `width/360` scale. Remaining restyle (docks, Modal, art) is later PvP slices. Android M3 insets stay a founder device check.
+Overlay bind now passes host `graphics.safeInsets()` and keeps `width/360` scale. Art restyle uses Theme colors, Panel nine-slice, albedo maps, and stronger emissive. Bloom, PBR, TraySlot, and Net stay engine-next. Android M2 / M3 stay founder device checks.

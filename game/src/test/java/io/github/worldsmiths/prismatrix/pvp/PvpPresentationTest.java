@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
 import io.github.worldsmiths.core.d3.FakeD3;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.Cell;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
@@ -35,7 +36,7 @@ class PvpPresentationTest {
 
     @Test
     void afterBothReadyTheHudAnnouncesWhoStarts() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -52,7 +53,7 @@ class PvpPresentationTest {
 
     @Test
     void afterBothReadyAnAiFirstMatchAnnouncesOpponentStarts() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -67,7 +68,7 @@ class PvpPresentationTest {
 
     @Test
     void ownerIncomingFireShowsBeamTrsFromPath() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         FakeD3 d3 = services.d3();
         Port entry = Port.of(Port.Side.T, 0, 8);
         BoardState humanSecret = classicBoard();
@@ -114,7 +115,7 @@ class PvpPresentationTest {
 
     @Test
     void firerTurnDoesNotPushOpponentPathBeam() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         FakeD3 d3 = services.d3();
         Port entry = Port.of(Port.Side.T, 0, 8);
 
@@ -157,7 +158,7 @@ class PvpPresentationTest {
 
     @Test
     void fullHistoryListsEveryOwnShotWithColorAndHidesOpponentLog() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -189,7 +190,7 @@ class PvpPresentationTest {
 
     @Test
     void last3HistoryKeepsOnlyTheLastThreeOwnShots() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -215,7 +216,7 @@ class PvpPresentationTest {
 
     @Test
     void blindHistoryHidesTheLogWhileLingerStillShowsTheShot() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -248,7 +249,7 @@ class PvpPresentationTest {
 
     @Test
     void incorrectGuessShowsMissBannerAndEndsTheTurn() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -269,7 +270,7 @@ class PvpPresentationTest {
 
     @Test
     void ownTurnPortTapPracticesGuessBoardWithoutFiring() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         final int[] decideCount = {0};
@@ -301,7 +302,7 @@ class PvpPresentationTest {
 
     @Test
     void humanFireLingerShowsEntryExitOrAbsorbAndColor() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
@@ -326,7 +327,7 @@ class PvpPresentationTest {
 
     @Test
     void fireResultBoardTapDoesNotDismissLinger() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         final int[] decideCount = {0};
@@ -362,7 +363,7 @@ class PvpPresentationTest {
 
     @Test
     void continueDismissesFireResultSoTheNextSeatCanAct() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         final int[] decideCount = {0};
@@ -396,7 +397,7 @@ class PvpPresentationTest {
 
     @Test
     void fireResultLightsEntryAndExitPortsWithoutOpponentPath() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         FakeD3 d3 = services.d3();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
@@ -436,7 +437,7 @@ class PvpPresentationTest {
 
     @Test
     void incomingFireBoardTapDoesNotDismissUntilContinue() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
         AiPolicy scripted =
@@ -472,7 +473,7 @@ class PvpPresentationTest {
 
     @Test
     void incomingFireContinueDismissesBeamSoGameIsNotStuck() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
         AiPolicy scripted =
@@ -504,7 +505,7 @@ class PvpPresentationTest {
 
     @Test
     void humanFireShowsResultBeforeOpponentTurn() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         FakeD3 d3 = services.d3();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
@@ -546,7 +547,7 @@ class PvpPresentationTest {
 
     @Test
     void endedBackStillExitsAfterAWinningHumanGuess() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -574,7 +575,7 @@ class PvpPresentationTest {
 
     @Test
     void aiGuessHitLingersUntilContinueBeforeEnded() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
         AiPolicy guesser =
                 new AiPolicy() {
@@ -607,7 +608,7 @@ class PvpPresentationTest {
 
     @Test
     void leaveDuringAiTurnOpensConfirmAndStayKeepsTheMatch() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
         PvpPresentation presentation =
                 new PvpPresentation(
@@ -639,7 +640,7 @@ class PvpPresentationTest {
 
     @Test
     void aiSeatLocksHumanInput() {
-        FakeEngineServices services = new FakeEngineServices();
+        FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
         AiPolicy neverDecide =
                 new AiPolicy() {
@@ -784,6 +785,12 @@ class PvpPresentationTest {
                 .place(5, 0, PieceType.BACK)
                 .place(6, 0, PieceType.BACK)
                 .build();
+    }
+
+    private static FakeEngineServices fakeServices() {
+        FakeEngineServices services = new FakeEngineServices();
+        PrismatrixTheme.seedFakeTextures(services.textures());
+        return services;
     }
 
     private static boolean containsKind(

@@ -6,9 +6,9 @@ import io.github.worldsmiths.core.ui.Panel;
 import io.github.worldsmiths.core.ui.Radio;
 import io.github.worldsmiths.core.ui.RadioGroup;
 import io.github.worldsmiths.core.ui.Scroll;
-import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.VBox;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.pvp.HistoryMode;
 import io.github.worldsmiths.prismatrix.pvp.MatchDraft;
@@ -116,8 +116,9 @@ public final class MatchSettings {
         if (draft == null) {
             draft = MatchDraft.defaults();
         }
-        kit.setTheme(Theme.defaults());
+        kit.setTheme(PrismatrixTheme.restyle());
         Panel titlePanel = kit.panel(ID_TITLE_PANEL);
+        titlePanel.pad(6f);
         titlePanel.label(ID_TITLE, TITLE_TEXT);
         kit.dock(titlePanel, Dock.TOP);
         Scroll scroll = kit.scroll(ID_SCROLL);

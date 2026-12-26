@@ -2,8 +2,8 @@ package io.github.worldsmiths.prismatrix.menu;
 
 import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.Panel;
-import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiKit;
+import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.core.ui.VBox;
 
 /** Pure builder for World Select (W1 levels 01–05 + Back). */
@@ -48,7 +48,7 @@ public final class WorldSelect {
         if (kit == null) {
             throw new NullPointerException("kit");
         }
-        kit.setTheme(Theme.defaults());
+        kit.setTheme(PrismatrixTheme.restyle());
         Panel titlePanel = kit.panel(ID_TITLE_PANEL);
         titlePanel.label(ID_TITLE, TITLE_TEXT);
         VBox menu = kit.vbox(ID_TRAY);
