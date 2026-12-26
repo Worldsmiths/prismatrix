@@ -95,9 +95,13 @@ public final class PvpSceneController implements SceneController {
         int[] overlay = runtime.overlaySize();
         applyChromeViewport(runtime);
         chrome.sync(presentation.chromeModel());
+        frameBoardFromChrome(runtime, logical);
         presentation.tick(runtime.services().input(), logical[0], logical[1]);
         presentation.pollChromeAndBoard(
                 runtime.services().input(), runtime.services().viewport());
+        if (presentation != null) {
+            presentation.actAiIfDue();
+        }
     }
 
     @Override
@@ -117,12 +121,22 @@ public final class PvpSceneController implements SceneController {
         }
         applyChromeViewport(runtime);
         chrome.sync(presentation.chromeModel());
+        frameBoardFromChrome(runtime, runtime.screenSize());
         chrome.draw(runtime.services().draw2d(), runtime.font());
     }
 
     private void applyChromeViewport(SceneRuntime runtime) {
         int[] overlay = runtime.overlaySize();
         chrome.setViewport(overlay[0], overlay[1], runtime.overlayInsets());
+    }
+
+    private void frameBoardFromChrome(SceneRuntime runtime, int[] logical) {
+        int[] overlay = runtime.overlaySize();
+        float yScale =
+                overlay[1] > 0 ? (logical[1] / (float) overlay[1]) : 1f;
+        int top = Math.round(chrome.topBandHeight() * yScale);
+        int bottom = Math.round(chrome.bottomBandHeight() * yScale);
+        presentation.frameBoard(logical[0], logical[1], top, bottom);
     }
 
     private void disposePlay() {

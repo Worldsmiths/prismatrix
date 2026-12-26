@@ -82,6 +82,51 @@ class PvpChromeUiTest {
     }
 
     @Test
+    void liveChromeDocksStatusOnTopAndVerbsOnBottom() {
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model =
+                model(PvpPresentation.UiPhase.OWN_TURN, false, true, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        UiBounds top = chrome.dockBounds(PvpChromeUi.ID_TOP);
+        UiBounds bottom = chrome.dockBounds(PvpChromeUi.ID_BOTTOM);
+        UiBounds fire = chrome.buttonBounds(PvpChromeUi.ID_FIRE);
+        assertTrue(top.y < 80f, "TOP dock must sit at the top, y=" + top.y);
+        assertTrue(
+                bottom.y >= 320f,
+                "BOTTOM dock must sit in the bottom half, y=" + bottom.y);
+        assertTrue(fire.y >= 320f, "Fire must sit in the bottom dock, y=" + fire.y);
+        assertTrue(
+                top.y + top.height < bottom.y,
+                "board band must remain between TOP and BOTTOM docks");
+    }
+
+    @Test
+    void continueButtonShowsOnFireResult() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.practicePort(Port.of(Port.Side.T, 0, 8));
+        presentation.fireAsHuman(Port.of(Port.Side.T, 0, 8));
+        PvpChromeUi.Model fireModel = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, fireModel);
+        chrome.sync(fireModel);
+        presentation.attachChrome(chrome);
+
+        tapLeafAndPoll(presentation, PvpChromeUi.ID_CONTINUE);
+        assertTrue(
+                containsActivatedHit(uiKit.commands(), PvpChromeUi.ID_CONTINUE),
+                "HIT pvp-continue activated");
+        assertTrue(
+                presentation.uiPhase() != PvpPresentation.UiPhase.FIRE_RESULT,
+                "Continue must dismiss Fire linger");
+    }
+
+    @Test
     void setupTrayAndReadySitAtBottomCenterOnPhoneLogicalSize() {
         chrome.setViewport(360, 640);
         PvpChromeUi.Model model =
@@ -299,6 +344,7 @@ class PvpChromeUiTest {
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FIRE, 32f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_GUESS, 40f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_LEAVE, 40f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_CONTINUE, 64f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_1, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_3, 16f);

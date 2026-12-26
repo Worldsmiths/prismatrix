@@ -14,7 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Game-owned PvP play chrome: retained tree, bottom-anchored layout, overlay draw, pointer poll.
+ * Game-owned PvP play chrome: retained tree, TOP/BOTTOM docks, overlay draw, pointer poll.
  */
 public final class PvpChromeController {
 
@@ -93,6 +93,43 @@ public final class PvpChromeController {
         return button.bounds();
     }
 
+    public UiBounds dockBounds(String dockId) {
+        if (dockId == null) {
+            throw new NullPointerException("dockId");
+        }
+        layoutAnchored();
+        if (leaves == null) {
+            throw new IllegalStateException("pvp chrome not built");
+        }
+        if (PvpChromeUi.ID_TOP.equals(dockId)) {
+            return leaves.top.bounds();
+        }
+        if (PvpChromeUi.ID_BOTTOM.equals(dockId)) {
+            return leaves.bottom.bounds();
+        }
+        throw new IllegalArgumentException("unknown pvp dock id: " + dockId);
+    }
+
+    /** Overlay-pixel height of the TOP dock after layout. */
+    public int topBandHeight() {
+        layoutAnchored();
+        if (leaves == null || leaves.top.bounds() == null) {
+            return 0;
+        }
+        UiBounds top = leaves.top.bounds();
+        return Math.max(0, Math.round(top.y + top.height));
+    }
+
+    /** Overlay-pixel height of the BOTTOM dock after layout. */
+    public int bottomBandHeight() {
+        layoutAnchored();
+        if (leaves == null || leaves.bottom.bounds() == null) {
+            return 0;
+        }
+        UiBounds bottom = leaves.bottom.bounds();
+        return Math.max(0, Math.round(viewportHeight - bottom.y));
+    }
+
     /** True when {@code (x, y)} sits on a PvP chrome control, including min-hit expansion. */
     public boolean hitsControl(float x, float y) {
         layoutAnchored();
@@ -157,38 +194,10 @@ public final class PvpChromeController {
     }
 
     private void layoutAnchored() {
-        applyOverlayViewport(0);
-        kit.layout();
-        float chromeBottom = chromeBottomY();
-        int extraTop =
-                Math.max(
-                        0,
-                        (int) (viewportHeight - chromeBottom - PlayMetrics.CHROME_MARGIN));
-        applyOverlayViewport(extraTop);
-        kit.layout();
-    }
-
-    private void applyOverlayViewport(int extraTopInset) {
         float scale = PlayMetrics.uiScale(viewportWidth);
         Insets safe = PlayMetrics.hostInsets(viewportInsets);
-        Insets insets =
-                new Insets(
-                        safe.top + extraTopInset, safe.right, safe.bottom, safe.left);
-        kit.setViewport(viewportWidth, viewportHeight, insets, scale);
-    }
-
-    private float chromeBottomY() {
-        float max = 0f;
-        for (Button button : buttonsById.values()) {
-            if (!button.visible() || isConfirmButton(button)) {
-                continue;
-            }
-            UiBounds b = button.bounds();
-            if (b != null) {
-                max = Math.max(max, b.y + b.height);
-            }
-        }
-        return max;
+        kit.setViewport(viewportWidth, viewportHeight, safe, scale);
+        kit.layout();
     }
 
     private void remember(PvpChromeUi.ChromeLeaves leaves) {
@@ -196,6 +205,7 @@ public final class PvpChromeController {
         rememberButton(leaves.ready);
         rememberButton(leaves.fire);
         rememberButton(leaves.guess);
+        rememberButton(leaves.cont);
         rememberButton(leaves.trayOrb1);
         rememberButton(leaves.trayOrb2);
         rememberButton(leaves.trayOrb3);

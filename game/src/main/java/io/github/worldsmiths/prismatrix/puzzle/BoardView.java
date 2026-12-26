@@ -87,6 +87,11 @@ public final class BoardView {
     private final List<ModelInstance> beamInstances = new ArrayList<ModelInstance>();
     private int lastWidth = -1;
     private int lastHeight = -1;
+    private int lastTopReserve = -1;
+    private int lastBottomReserve = -1;
+    private int topReservePx;
+    private int bottomReservePx;
+    private float lookShiftZ;
     private List<Cell> beamCells = Collections.emptyList();
     private Port beamEntryPort;
     private Port beamExitPort;
@@ -125,34 +130,88 @@ public final class BoardView {
     }
 
     public void ensureSized(int screenWidth, int screenHeight) {
+        ensureSized(screenWidth, screenHeight, 0, 0);
+    }
+
+    /**
+     * Contain-fit the board into the band left after TOP/BOTTOM overlay reserves so B-side ports
+     * sit above bottom chrome. Puzzle keeps the two-arg call with zero reserves.
+     */
+    public void ensureSized(int screenWidth, int screenHeight, int topReserve, int bottomReserve) {
         int w = screenWidth > 0 ? screenWidth : 800;
         int h = screenHeight > 0 ? screenHeight : 600;
-        if (camera != null && w == lastWidth && h == lastHeight) {
+        int top = Math.max(0, topReserve);
+        int bottom = Math.max(0, bottomReserve);
+        if (top + bottom >= h - 8) {
+            top = 0;
+            bottom = 0;
+        }
+        if (camera != null
+                && w == lastWidth
+                && h == lastHeight
+                && top == lastTopReserve
+                && bottom == lastBottomReserve) {
             return;
         }
         lastWidth = w;
         lastHeight = h;
-        float aspect = (float) w / (float) h;
-        // Contain the square board + port strips in the viewport. Portrait FIT (360×640) is
+        lastTopReserve = top;
+        lastBottomReserve = bottom;
+        topReservePx = top;
+        bottomReservePx = bottom;
+        int bandH = Math.max(8, h - top - bottom);
+        float aspect = (float) w / (float) bandH;
+        // Contain the square board + port strips in the remaining band. Portrait FIT (360×640) is
         // narrower than the board; sizing worldH first then worldW = worldH*aspect clips L/R ports.
         float span =
                 BoardPlane.boardExtent(gridSize)
                         + 2f * BoardPlane.portStripMargin(gridSize)
                         + 4f;
         float worldW;
-        float worldH;
+        float worldHBand;
         if (aspect >= 1f) {
-            worldH = span;
+            worldHBand = span;
             worldW = span * aspect;
         } else {
             worldW = span;
-            worldH = span / aspect;
+            worldHBand = span / aspect;
         }
+        float worldH = worldHBand * ((float) h / (float) bandH);
+        worldW = worldH * ((float) w / (float) h);
+        float bandCenterY = top + bandH * 0.5f;
+        float screenCenterY = h * 0.5f;
+        lookShiftZ = ((bandCenterY - screenCenterY) / (float) h) * worldH;
         camera = d3.createOrthographicCamera(worldW, worldH);
         poseCamera();
         if (batch == null) {
             createSharedResources();
         }
+    }
+
+    /**
+     * Input-space Y of a rim port after the last {@link #ensureSized}. Used to keep B-side ports
+     * above the bottom dock. Pitch maps world Z through {@code cos(PITCH)}.
+     */
+    public float screenYOfPort(Port port) {
+        requireCamera();
+        float z = BoardPlane.portEdgeZ(port, gridSize);
+        float cz = BoardPlane.boardCenterZ(gridSize) + lookShiftZ;
+        double pitchRad = Math.toRadians(PITCH_DEG);
+        float viewY = (float) ((z - cz) * Math.cos(pitchRad));
+        float worldH = lastWorldH();
+        float ndcY = worldH <= 0f ? 0f : (viewY / (worldH * 0.5f));
+        return lastHeight * 0.5f - ndcY * lastHeight * 0.5f;
+    }
+
+    private float lastWorldH() {
+        int bandH = Math.max(8, lastHeight - topReservePx - bottomReservePx);
+        float aspect = (float) lastWidth / (float) bandH;
+        float span =
+                BoardPlane.boardExtent(gridSize)
+                        + 2f * BoardPlane.portStripMargin(gridSize)
+                        + 4f;
+        float worldHBand = aspect >= 1f ? span : span / aspect;
+        return worldHBand * ((float) lastHeight / (float) bandH);
     }
 
     /**
@@ -723,7 +782,7 @@ public final class BoardView {
 
     private void poseCamera() {
         float cx = BoardPlane.boardCenterX(gridSize);
-        float cz = BoardPlane.boardCenterZ(gridSize);
+        float cz = BoardPlane.boardCenterZ(gridSize) + lookShiftZ;
         double pitchRad = Math.toRadians(PITCH_DEG);
         float eyeY = (float) (CAMERA_DISTANCE * Math.cos(pitchRad));
         float eyeZ = (float) (cz + CAMERA_DISTANCE * Math.sin(pitchRad));

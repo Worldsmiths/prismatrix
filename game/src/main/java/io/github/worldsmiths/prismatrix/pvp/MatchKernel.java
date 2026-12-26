@@ -24,6 +24,7 @@ public final class MatchKernel {
 
     private MatchPhase phase = MatchPhase.SETUP;
     private SeatId activeSeat;
+    private SeatId firstSeat;
     private EndReason endReason;
     private SeatId winner;
     private SeatId forfeiter;
@@ -60,6 +61,29 @@ public final class MatchKernel {
     /** Active seat while {@link MatchPhase#PLAYING}; null otherwise. */
     public SeatId activeSeat() {
         return activeSeat;
+    }
+
+    /** Seat that opened PLAYING after both Ready; null during SETUP. */
+    public SeatId firstSeat() {
+        return firstSeat;
+    }
+
+    /** Remaining setup seconds, or null when setup is untimed. */
+    public Float setupRemainingSeconds() {
+        if (!rules.timedSetup()) {
+            return null;
+        }
+        float left = rules.setupSeconds().floatValue() - setupElapsed;
+        return Float.valueOf(left < 0f ? 0f : left);
+    }
+
+    /** Remaining match seconds, or null when the match is untimed. */
+    public Float matchRemainingSeconds() {
+        if (!rules.timedMatch()) {
+            return null;
+        }
+        float left = rules.matchSeconds().floatValue() - matchElapsed;
+        return Float.valueOf(left < 0f ? 0f : left);
     }
 
     public EndReason endReason() {
@@ -250,6 +274,7 @@ public final class MatchKernel {
     private void beginPlaying() {
         phase = MatchPhase.PLAYING;
         activeSeat = random.nextBoolean() ? SeatId.A : SeatId.B;
+        firstSeat = activeSeat;
         matchElapsed = 0f;
     }
 

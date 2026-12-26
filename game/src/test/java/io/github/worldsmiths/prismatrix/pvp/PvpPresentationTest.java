@@ -34,6 +34,38 @@ import org.junit.jupiter.api.Test;
 class PvpPresentationTest {
 
     @Test
+    void afterBothReadyTheHudAnnouncesWhoStarts() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+
+        presentation.update(services.input(), 800, 600, services.viewport());
+
+        String starter = presentation.chromeModel().starterLine();
+        assertTrue(
+                "You start".equals(starter) || "Opponent starts".equals(starter),
+                "starter announce missing: " + starter);
+        assertTrue("You start".equals(starter), "human-first match must say You start");
+    }
+
+    @Test
+    void afterBothReadyAnAiFirstMatchAnnouncesOpponentStarts() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+
+        presentation.update(services.input(), 800, 600, services.viewport());
+
+        assertTrue(
+                "Opponent starts".equals(presentation.chromeModel().starterLine()),
+                "AI-first match must say Opponent starts");
+    }
+
+    @Test
     void ownerIncomingFireShowsBeamTrsFromPath() {
         FakeEngineServices services = new FakeEngineServices();
         FakeD3 d3 = services.d3();
@@ -58,6 +90,8 @@ class PvpPresentationTest {
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, scripted, d3, new Random(1));
 
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
         presentation.update(services.input(), 800, 600, services.viewport());
         presentation.render(services.draw2d(), null, 800, 600);
         assertTrue(
@@ -124,6 +158,118 @@ class PvpPresentationTest {
     }
 
     @Test
+    void fullHistoryListsEveryOwnShotWithColorAndHidesOpponentLog() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.FULL);
+        presentation.update(services.input(), 800, 600, services.viewport());
+        playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 0, 8));
+        playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 1, 8));
+
+        java.util.List<String> rows = presentation.chromeModel().historyLines();
+        assertTrue(rows.size() == 2, "Full history must list every own shot, got " + rows);
+        assertTrue(rows.get(0).contains("T0"), rows.get(0));
+        assertTrue(rows.get(1).contains("T1"), rows.get(1));
+        String color0 =
+                presentation.colorPalette().label(kernel.seat(SeatId.A).fireLog().get(0).colorMask());
+        assertTrue(rows.get(0).contains(color0), "own shot missing color: " + rows.get(0));
+        assertTrue(
+                kernel.seat(SeatId.B).fireLog().size() >= 1,
+                "opponent should have Fired so the HUD filter is meaningful");
+        assertTrue(
+                rows.size() == kernel.seat(SeatId.A).fireLog().size(),
+                "history must match own log size, not the opponent log");
+    }
+
+    @Test
+    void last3HistoryKeepsOnlyTheLastThreeOwnShots() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.LAST_3);
+        presentation.update(services.input(), 800, 600, services.viewport());
+        playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 0, 8));
+        playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 1, 8));
+        playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 2, 8));
+        playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 3, 8));
+
+        java.util.List<String> rows = presentation.chromeModel().historyLines();
+        assertTrue(rows.size() == 3, "Last 3 must keep three own shots, got " + rows);
+        assertTrue(rows.get(0).contains("T1"), rows.get(0));
+        assertTrue(rows.get(2).contains("T3"), rows.get(2));
+        assertTrue(kernel.seat(SeatId.A).fireLog().size() == 4, "kernel log stays complete");
+    }
+
+    @Test
+    void blindHistoryHidesTheLogWhileLingerStillShowsTheShot() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.BLIND);
+        presentation.update(services.input(), 800, 600, services.viewport());
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        assertTrue(presentation.fireAsHuman(entry).accepted());
+
+        assertTrue(
+                presentation.chromeModel().historyLines().isEmpty(),
+                "Blind must hide the persistent log");
+        assertTrue(
+                presentation.chromeModel().statusLine().indexOf("Last ") < 0,
+                "Blind must hide the Last line: " + presentation.chromeModel().statusLine());
+        String linger = presentation.chromeModel().lingerLine();
+        assertTrue(linger.contains(entry.toString()), "Blind linger missing entry: " + linger);
+        FireObservation hud = presentation.lastFirerHud();
+        String exitLabel = hud.exitPort() == null ? "ABSORB" : hud.exitPort().toString();
+        assertTrue(linger.contains(exitLabel), "Blind linger missing exit: " + linger);
+        assertTrue(
+                linger.contains(presentation.colorPalette().label(hud.colorMask())),
+                "Blind linger missing color: " + linger);
+    }
+
+    @Test
+    void incorrectGuessShowsMissBannerAndEndsTheTurn() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        fillWrongGuess(presentation.deductionBoard());
+
+        FakeInput input = services.input();
+        input.setKeyDown(io.github.worldsmiths.core.Key.G, true);
+        presentation.update(input, 800, 600, services.viewport());
+
+        assertTrue(
+                "Guess incorrect — turn lost".equals(presentation.chromeModel().missBanner()),
+                "miss banner missing: " + presentation.chromeModel().missBanner());
+        assertTrue(kernel.activeSeat() == SeatId.B, "miss must end the human turn");
+        assertTrue(kernel.viewFor(SeatId.A).fireLog().isEmpty(), "miss must not grant a bonus Fire");
+    }
+
+    @Test
     void ownTurnPortTapPracticesGuessBoardWithoutFiring() {
         FakeEngineServices services = new FakeEngineServices();
         Port entry = Port.of(Port.Side.T, 0, 8);
@@ -153,6 +299,103 @@ class PvpPresentationTest {
         assertTrue(kernel.activeSeat() == SeatId.A);
         assertTrue(decideCount[0] == 0);
         assertTrue(kernel.viewFor(SeatId.A).fireLog().isEmpty());
+    }
+
+    @Test
+    void humanFireLingerShowsEntryExitOrAbsorbAndColor() {
+        FakeEngineServices services = new FakeEngineServices();
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        assertTrue(presentation.fireAsHuman(entry).accepted());
+
+        String linger = presentation.chromeModel().lingerLine();
+        FireObservation hud = presentation.lastFirerHud();
+        assertNotNull(hud);
+        assertTrue(linger.contains(entry.toString()), "linger missing entry: " + linger);
+        String exitLabel = hud.exitPort() == null ? "ABSORB" : hud.exitPort().toString();
+        assertTrue(linger.contains(exitLabel), "linger missing exit/ABSORB: " + linger);
+        assertTrue(
+                linger.contains(presentation.colorPalette().label(hud.colorMask())),
+                "linger missing color: " + linger);
+        assertTrue(
+                presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT,
+                "Fire must linger until Continue");
+    }
+
+    @Test
+    void fireResultBoardTapDoesNotDismissLinger() {
+        FakeEngineServices services = new FakeEngineServices();
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        final int[] decideCount = {0};
+        AiPolicy counting =
+                new AiPolicy() {
+                    @Override
+                    public BoardState proposeSetup(MatchRules rules, Random random) {
+                        return classicBoard();
+                    }
+
+                    @Override
+                    public AiAction decide(MatchView view, Random random) {
+                        decideCount[0]++;
+                        return AiAction.fire(Port.of(Port.Side.B, 0, 8));
+                    }
+                };
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, counting, services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        assertTrue(presentation.fireAsHuman(entry).accepted());
+
+        FakeInput input = services.input();
+        input.setJustTouched(true);
+        input.setPointer(400, 300);
+        presentation.update(input, 800, 600, services.viewport());
+
+        assertTrue(
+                presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT,
+                "board tap must not dismiss Fire linger; Continue is required");
+        assertTrue(decideCount[0] == 0, "AI must not act while Fire result is showing");
+    }
+
+    @Test
+    void continueDismissesFireResultSoTheNextSeatCanAct() {
+        FakeEngineServices services = new FakeEngineServices();
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        final int[] decideCount = {0};
+        AiPolicy counting =
+                new AiPolicy() {
+                    @Override
+                    public BoardState proposeSetup(MatchRules rules, Random random) {
+                        return classicBoard();
+                    }
+
+                    @Override
+                    public AiAction decide(MatchView view, Random random) {
+                        decideCount[0]++;
+                        return AiAction.fire(Port.of(Port.Side.B, 0, 8));
+                    }
+                };
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, counting, services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        assertTrue(presentation.fireAsHuman(entry).accepted());
+
+        presentation.continueLinger();
+
+        assertTrue(
+                presentation.uiPhase() != PvpPresentation.UiPhase.FIRE_RESULT,
+                "Continue must dismiss Fire linger");
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
+        assertTrue(decideCount[0] >= 1, "next seat may act only after Continue");
     }
 
     @Test
@@ -196,7 +439,45 @@ class PvpPresentationTest {
     }
 
     @Test
-    void incomingFireTapDismissesBeamSoGameIsNotStuck() {
+    void incomingFireBoardTapDoesNotDismissUntilContinue() {
+        FakeEngineServices services = new FakeEngineServices();
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
+        AiPolicy scripted =
+                new AiPolicy() {
+                    @Override
+                    public BoardState proposeSetup(MatchRules rules, Random random) {
+                        return classicBoard();
+                    }
+
+                    @Override
+                    public AiAction decide(MatchView view, Random random) {
+                        return AiAction.fire(entry);
+                    }
+                };
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, scripted, services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
+        assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE);
+
+        FakeInput input = services.input();
+        input.setJustTouched(true);
+        input.setPointer(400, 300);
+        presentation.update(input, 800, 600, services.viewport());
+
+        assertTrue(
+                presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE,
+                "board tap must not dismiss Incoming Fire; Continue is required");
+        presentation.continueLinger();
+        assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN);
+        assertFalse(presentation.inputLocked());
+    }
+
+    @Test
+    void incomingFireContinueDismissesBeamSoGameIsNotStuck() {
         FakeEngineServices services = new FakeEngineServices();
         Port entry = Port.of(Port.Side.T, 0, 8);
         MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
@@ -217,16 +498,15 @@ class PvpPresentationTest {
                         kernel, SeatId.A, SeatId.B, scripted, services.d3(), new Random(1));
 
         presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE);
 
-        FakeInput input = services.input();
-        input.setJustTouched(true);
-        input.setPointer(400, 300);
-        presentation.update(input, 800, 600, services.viewport());
+        presentation.continueLinger();
 
         assertTrue(
                 presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN,
-                "tap must dismiss incoming beam; game was stuck with input locked");
+                "Continue must dismiss incoming beam; game was stuck with input locked");
         assertFalse(presentation.inputLocked());
     }
 
@@ -264,11 +544,106 @@ class PvpPresentationTest {
         assertTrue(decideCount[0] == 0, "AI must not act while Fire result is showing");
 
         FakeInput input = services.input();
-        input.setJustTouched(true);
-        input.setPointer(400, 300);
+        input.setKeyDown(io.github.worldsmiths.core.Key.ENTER, true);
+        presentation.update(input, 800, 600, services.viewport());
+        input.setKeyDown(io.github.worldsmiths.core.Key.ENTER, false);
         presentation.update(input, 800, 600, services.viewport());
 
         assertTrue(decideCount[0] >= 1 || presentation.uiPhase() != PvpPresentation.UiPhase.FIRE_RESULT);
+    }
+
+    @Test
+    void endedBackStillExitsAfterAWinningHumanGuess() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        final boolean[] left = {false};
+        presentation.setOnLeavePlay(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        left[0] = true;
+                    }
+                });
+        presentation.update(services.input(), 800, 600, services.viewport());
+        fillClassicDeduction(presentation);
+        FakeInput input = services.input();
+        input.setKeyDown(io.github.worldsmiths.core.Key.G, true);
+        presentation.update(input, 800, 600, services.viewport());
+
+        assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.ENDED);
+        presentation.requestLeaveConfirm();
+        assertTrue(left[0], "ENDED Back/Leave still exits until the result modal lands");
+        assertFalse(presentation.leaveConfirmOpen());
+    }
+
+    @Test
+    void aiGuessHitLingersUntilContinueBeforeEnded() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
+        AiPolicy guesser =
+                new AiPolicy() {
+                    @Override
+                    public BoardState proposeSetup(MatchRules rules, Random random) {
+                        return classicBoard();
+                    }
+
+                    @Override
+                    public AiAction decide(MatchView view, Random random) {
+                        return AiAction.guess(classicBoard());
+                    }
+                };
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, guesser, services.d3(), new Random(1));
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
+
+        assertTrue(
+                presentation.uiPhase() != PvpPresentation.UiPhase.ENDED,
+                "AI Guess hit must linger before ENDED, was " + presentation.uiPhase());
+        assertTrue(
+                "Opponent Guess".equals(presentation.chromeModel().phaseLine())
+                        || presentation.chromeModel().statusLine().contains("Opponent Guess"),
+                "AI Guess linger copy missing: " + presentation.chromeModel().statusLine());
+        presentation.continueLinger();
+        assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.ENDED);
+        assertTrue(kernel.phase() == MatchPhase.ENDED);
+    }
+
+    @Test
+    void leaveDuringAiTurnOpensConfirmAndStayKeepsTheMatch() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        final boolean[] left = {false};
+        presentation.setOnLeavePlay(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        left[0] = true;
+                    }
+                });
+        presentation.update(services.input(), 800, 600, services.viewport());
+        assertTrue(presentation.fireAsHuman(Port.of(Port.Side.T, 0, 8)).accepted());
+        presentation.continueLinger();
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.update(services.input(), 800, 600, services.viewport());
+
+        assertTrue(
+                presentation.uiPhase() == PvpPresentation.UiPhase.AI_TURN,
+                "AI turn must stay visible long enough to Leave, was " + presentation.uiPhase());
+        presentation.onChromeActivated(PvpChromeUi.ID_LEAVE);
+        assertTrue(presentation.leaveConfirmOpen(), "Leave during AI turn must confirm abandon");
+        presentation.onChromeActivated(PvpChromeUi.ID_STAY);
+        assertFalse(presentation.leaveConfirmOpen());
+        assertFalse(left[0], "Stay keeps the match");
+        assertTrue(kernel.phase() == MatchPhase.PLAYING);
     }
 
     @Test
@@ -315,6 +690,39 @@ class PvpPresentationTest {
                         && presentation.deductionBoard().remainingMirrors() < before);
     }
 
+    private static void playHumanFireAndReturn(
+            PvpPresentation presentation, FakeEngineServices services, Port entry) {
+        assertTrue(presentation.fireAsHuman(entry).accepted());
+        presentation.continueLinger();
+        for (int i = 0; i < 8; i++) {
+            if (presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN) {
+                return;
+            }
+            if (presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE
+                    || presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT) {
+                presentation.continueLinger();
+            }
+            presentation.update(services.input(), 800, 600, services.viewport());
+        }
+        assertTrue(
+                presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN,
+                "expected own turn after Fire cycle, was " + presentation.uiPhase());
+    }
+
+    private static AiPolicy idleAi() {
+        return new AiPolicy() {
+            @Override
+            public BoardState proposeSetup(MatchRules rules, Random random) {
+                return classicBoard();
+            }
+
+            @Override
+            public AiAction decide(MatchView view, Random random) {
+                return AiAction.fire(Port.of(Port.Side.B, 0, 8));
+            }
+        };
+    }
+
     private static MatchKernel playingKernelAiFirst(BoardState human, BoardState ai) {
         Random coin =
                 new Random() {
@@ -341,6 +749,28 @@ class PvpPresentationTest {
         assertTrue(kernel.ready(SeatId.A, human).accepted());
         assertTrue(kernel.ready(SeatId.B, ai).accepted());
         return kernel;
+    }
+
+    private static void fillClassicDeduction(PvpPresentation presentation) {
+        io.github.worldsmiths.prismatrix.puzzle.PlacementBoard board = presentation.deductionBoard();
+        board.place(0, 0, PieceType.ORB_1);
+        board.place(1, 0, PieceType.ORB_2);
+        board.place(2, 0, PieceType.ORB_3);
+        board.place(3, 0, PieceType.FORWARD);
+        board.place(4, 0, PieceType.FORWARD);
+        board.place(5, 0, PieceType.BACK);
+        board.place(6, 0, PieceType.BACK);
+    }
+
+    private static void fillWrongGuess(
+            io.github.worldsmiths.prismatrix.puzzle.PlacementBoard board) {
+        board.place(0, 1, PieceType.ORB_1);
+        board.place(1, 1, PieceType.ORB_2);
+        board.place(2, 1, PieceType.ORB_3);
+        board.place(3, 1, PieceType.FORWARD);
+        board.place(4, 1, PieceType.FORWARD);
+        board.place(5, 1, PieceType.BACK);
+        board.place(6, 1, PieceType.BACK);
     }
 
     private static BoardState classicBoard() {

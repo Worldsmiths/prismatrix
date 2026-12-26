@@ -2,16 +2,19 @@ package io.github.worldsmiths.prismatrix.pvp;
 
 import io.github.worldsmiths.core.EngineException;
 import io.github.worldsmiths.core.ui.Button;
+import io.github.worldsmiths.core.ui.Dock;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.HBox;
 import io.github.worldsmiths.core.ui.Label;
 import io.github.worldsmiths.core.ui.ModalOverlay;
+import io.github.worldsmiths.core.ui.Scroll;
 import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.VBox;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.Port;
 import io.github.worldsmiths.prismatrix.puzzle.PlacementBoard;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -19,16 +22,28 @@ import java.util.List;
 public final class PvpChromeUi {
 
     public static final String ID_ROOT = "pvp-chrome-root";
+    public static final String ID_TOP = "pvp-dock-top";
+    public static final String ID_BOTTOM = "pvp-dock-bottom";
     public static final String ID_HUD_STATUS = "pvp-hud-status";
+    public static final String ID_HUD_STARTER = "pvp-hud-starter";
     public static final String ID_HUD_REMAINING = "pvp-hud-remaining";
     public static final String ID_HUD_PRACTICE = "pvp-hud-practice";
+    public static final String ID_HUD_MISS = "pvp-hud-miss";
+    public static final String ID_HUD_CLOCK = "pvp-hud-clock";
+    public static final String ID_HUD_GUESSES = "pvp-hud-guesses";
+    public static final String ID_HUD_LINGER = "pvp-hud-linger";
+    public static final String ID_HISTORY = "pvp-history";
+    public static final String ID_HISTORY_LIST = "pvp-history-list";
     public static final String ID_ACTIONS = "pvp-actions";
     public static final String ID_TRAY = "pvp-tray";
+    public static final int HISTORY_VIEW_HEIGHT = 56;
+    public static final int HISTORY_ROW_CAP = 64;
 
     public static final String ID_READY = "pvp-ready";
     public static final String ID_FIRE = "pvp-fire";
     public static final String ID_GUESS = "pvp-guess";
     public static final String ID_LEAVE = "pvp-leave";
+    public static final String ID_CONTINUE = "pvp-continue";
     public static final String ID_LEAVE_CONFIRM = "pvp-leave-confirm";
     public static final String ID_LEAVE_CONFIRM_BODY = "pvp-leave-confirm-body";
     public static final String ID_LEAVE_CONFIRM_TITLE = "pvp-leave-confirm-title";
@@ -46,10 +61,21 @@ public final class PvpChromeUi {
     public static final String LABEL_FIRE = "Fire";
     public static final String LABEL_GUESS = "Guess";
     public static final String LABEL_LEAVE = "Leave";
+    public static final String LABEL_CONTINUE = "Continue";
     public static final String LABEL_STAY = "Stay";
     public static final String LABEL_LEAVE_MATCH = "Leave match?";
     public static final String LABEL_LEAVE_CONFIRM_COPY =
-            "This abandons placement. The opponent board stays hidden.";
+            "This abandons the match. The opponent board stays hidden.";
+    public static final String LABEL_YOU_START = "You start";
+    public static final String LABEL_OPPONENT_STARTS = "Opponent starts";
+    public static final String LABEL_MISS = "Guess incorrect — turn lost";
+    public static final String LABEL_PHASE_SETUP = "Place your secret";
+    public static final String LABEL_PHASE_OWN = "Your turn";
+    public static final String LABEL_PHASE_FIRE = "Your Fire";
+    public static final String LABEL_PHASE_INCOMING = "Incoming Fire";
+    public static final String LABEL_PHASE_AI = "Opponent playing";
+    public static final String LABEL_PHASE_AI_GUESS = "Opponent Guess";
+    public static final String LABEL_PHASE_ENDED = "Match over";
     public static final String LABEL_ORB_1 = "1";
     public static final String LABEL_ORB_2 = "2";
     public static final String LABEL_ORB_3 = "3";
@@ -71,6 +97,7 @@ public final class PvpChromeUi {
         seedMeasureOnce(kit, LABEL_FIRE, 32f);
         seedMeasureOnce(kit, LABEL_GUESS, 40f);
         seedMeasureOnce(kit, LABEL_LEAVE, 40f);
+        seedMeasureOnce(kit, LABEL_CONTINUE, 64f);
         seedMeasureOnce(kit, LABEL_STAY, 40f);
         seedMeasureOnce(kit, LABEL_LEAVE_MATCH, 96f);
         seedMeasureOnce(kit, LABEL_LEAVE_CONFIRM_COPY, 280f);
@@ -82,15 +109,43 @@ public final class PvpChromeUi {
         seedMeasureOnce(kit, HUD_STATUS_PLACEHOLDER, 120f);
         seedMeasureOnce(kit, REMAINING_PLACEHOLDER, 180f);
         seedMeasureOnce(kit, PRACTICE_LABEL, 160f);
+        seedMeasureOnce(kit, LABEL_YOU_START, 72f);
+        seedMeasureOnce(kit, LABEL_OPPONENT_STARTS, 112f);
+        seedMeasureOnce(kit, LABEL_MISS, 180f);
+        seedMeasureOnce(kit, LABEL_PHASE_SETUP, 120f);
+        seedMeasureOnce(kit, LABEL_PHASE_OWN, 72f);
+        seedMeasureOnce(kit, LABEL_PHASE_FIRE, 72f);
+        seedMeasureOnce(kit, LABEL_PHASE_INCOMING, 96f);
+        seedMeasureOnce(kit, LABEL_PHASE_AI, 120f);
+        seedMeasureOnce(kit, LABEL_PHASE_AI_GUESS, 112f);
+        seedMeasureOnce(kit, LABEL_PHASE_ENDED, 80f);
+        seedMeasureOnce(kit, "", 8f);
         String status = model.statusLine();
         seedMeasureOnce(kit, status, Math.max(120f, status.length() * 6f));
         String remaining = model.remainingLine();
         seedMeasureOnce(kit, remaining, Math.max(120f, remaining.length() * 6f));
+        seedHudText(kit, model.phaseLine());
+        seedHudText(kit, model.starterLine());
+        seedHudText(kit, model.missBanner());
+        seedHudText(kit, model.clockLine());
+        seedHudText(kit, model.guessesLeftLine());
+        seedHudText(kit, model.lingerLine());
+        List<String> history = model.historyLines();
+        for (int i = 0; i < history.size(); i++) {
+            seedHudText(kit, history.get(i));
+        }
         try {
             kit.seedMeasureLineHeight(20f);
         } catch (EngineException ignored) {
             // already seeded
         }
+    }
+
+    private static void seedHudText(FakeUiKit kit, String text) {
+        if (text == null) {
+            return;
+        }
+        seedMeasureOnce(kit, text, Math.max(24f, text.length() * 6f));
     }
 
     private static void seedMeasureOnce(FakeUiKit kit, String text, float advance) {
@@ -109,32 +164,37 @@ public final class PvpChromeUi {
             throw new NullPointerException("model");
         }
         kit.setTheme(Theme.defaults());
-        // Status rides in the same bottom-anchored VBox as Ready/tray (not a top Panel root that
-        // would sit over the board ports). The tree is retained; later frames call apply().
-        VBox root = kit.vbox(ID_ROOT);
-        Label status = kit.label(ID_HUD_STATUS, model.statusLine());
-        root.add(status);
-        Label remaining = kit.label(ID_HUD_REMAINING, model.remainingLine());
-        root.add(remaining);
+        VBox top = kit.vbox(ID_TOP);
+        Label status = kit.label(ID_HUD_STATUS, model.phaseLine());
+        top.add(status);
+        Label starter = kit.label(ID_HUD_STARTER, model.starterLine());
+        top.add(starter);
         Label practice = kit.label(ID_HUD_PRACTICE, PRACTICE_LABEL);
-        root.add(practice);
+        top.add(practice);
+        Label miss = kit.label(ID_HUD_MISS, LABEL_MISS);
+        top.add(miss);
+        Label clock = kit.label(ID_HUD_CLOCK, model.clockLine());
+        top.add(clock);
+        Label guesses = kit.label(ID_HUD_GUESSES, model.guessesLeftLine());
+        top.add(guesses);
+        Label linger = kit.label(ID_HUD_LINGER, model.lingerLine());
+        top.add(linger);
+        Scroll history = kit.scroll(ID_HISTORY);
+        history.viewportHeight(HISTORY_VIEW_HEIGHT);
+        VBox historyList = kit.vbox(ID_HISTORY_LIST);
+        List<Label> historyRows = new ArrayList<Label>();
+        for (int i = 0; i < HISTORY_ROW_CAP; i++) {
+            Label row = kit.label("pvp-history-row-" + i, "");
+            historyList.add(row);
+            historyRows.add(row);
+        }
+        history.add(historyList);
+        top.add(history);
+        kit.dock(top, Dock.TOP);
 
-        Button leave = kit.button(ID_LEAVE, LABEL_LEAVE);
-        root.add(leave);
-        kit.focusScope().add(leave);
-
-        HBox actions = kit.hbox(ID_ACTIONS);
-        Button ready = kit.button(ID_READY, LABEL_READY);
-        actions.add(ready);
-        kit.focusScope().add(ready);
-        Button fire = kit.button(ID_FIRE, LABEL_FIRE);
-        actions.add(fire);
-        kit.focusScope().add(fire);
-        Button guess = kit.button(ID_GUESS, LABEL_GUESS);
-        actions.add(guess);
-        kit.focusScope().add(guess);
-        root.add(actions);
-
+        VBox bottom = kit.vbox(ID_BOTTOM);
+        Label remaining = kit.label(ID_HUD_REMAINING, model.remainingLine());
+        bottom.add(remaining);
         HBox tray = kit.hbox(ID_TRAY);
         Button orb1 = kit.button(ID_TRAY_ORB_1, LABEL_ORB_1);
         tray.add(orb1);
@@ -151,19 +211,48 @@ public final class PvpChromeUi {
         kit.focusScope().add(orb3);
         kit.focusScope().add(forward);
         kit.focusScope().add(back);
-        root.add(tray);
+        bottom.add(tray);
+
+        HBox actions = kit.hbox(ID_ACTIONS);
+        Button ready = kit.button(ID_READY, LABEL_READY);
+        actions.add(ready);
+        kit.focusScope().add(ready);
+        Button fire = kit.button(ID_FIRE, LABEL_FIRE);
+        actions.add(fire);
+        kit.focusScope().add(fire);
+        Button guess = kit.button(ID_GUESS, LABEL_GUESS);
+        actions.add(guess);
+        kit.focusScope().add(guess);
+        Button cont = kit.button(ID_CONTINUE, LABEL_CONTINUE);
+        actions.add(cont);
+        kit.focusScope().add(cont);
+        Button leave = kit.button(ID_LEAVE, LABEL_LEAVE);
+        actions.add(leave);
+        kit.focusScope().add(leave);
+        bottom.add(actions);
+        kit.dock(bottom, Dock.BOTTOM);
 
         ChromeLeaves leaves =
                 new ChromeLeaves(
+                        top,
+                        bottom,
                         status,
+                        starter,
                         remaining,
                         practice,
+                        miss,
+                        clock,
+                        guesses,
+                        linger,
+                        history,
+                        historyRows,
                         actions,
                         tray,
                         leave,
                         ready,
                         fire,
                         guess,
+                        cont,
                         orb1,
                         orb2,
                         orb3,
@@ -213,25 +302,56 @@ public final class PvpChromeUi {
         if (leaves == null || model == null) {
             throw new NullPointerException();
         }
-        leaves.status.text(model.statusLine());
+        leaves.status.text(model.phaseLine());
+        leaves.starter.text(model.starterLine());
+        leaves.starter.visible(!model.starterLine().isEmpty());
         boolean setup = model.phase == PvpPresentation.UiPhase.SETUP;
         boolean ownTurn = model.phase == PvpPresentation.UiPhase.OWN_TURN;
+        boolean linger =
+                model.phase == PvpPresentation.UiPhase.FIRE_RESULT
+                        || model.phase == PvpPresentation.UiPhase.INCOMING_FIRE
+                        || model.phase == PvpPresentation.UiPhase.AI_GUESS_LINGER;
         leaves.remaining.text(model.remainingLine());
         leaves.remaining.visible(setup && model.trayBoard != null);
+        leaves.practice.text(PRACTICE_LABEL);
         leaves.practice.visible(model.practicePort != null);
+        leaves.miss.text(model.missBanner());
+        leaves.miss.visible(!model.missBanner().isEmpty());
+        leaves.clock.text(model.clockLine());
+        leaves.clock.visible(!model.clockLine().isEmpty());
+        leaves.guesses.text(model.guessesLeftLine());
+        leaves.guesses.visible(!model.guessesLeftLine().isEmpty());
+        leaves.linger.text(model.lingerLine());
+        leaves.linger.visible(!model.lingerLine().isEmpty());
+        List<String> rows = model.historyLines();
+        boolean showHistory = !rows.isEmpty() && model.historyMode != HistoryMode.BLIND;
+        leaves.history.visible(showHistory);
+        for (int i = 0; i < leaves.historyRows.size(); i++) {
+            Label row = leaves.historyRows.get(i);
+            if (showHistory && i < rows.size()) {
+                row.text(rows.get(i));
+                row.visible(true);
+            } else {
+                row.text("");
+                row.visible(false);
+            }
+        }
         leaves.ready.visible(setup);
         leaves.ready.enabled(model.canReady);
         leaves.fire.visible(ownTurn);
         leaves.fire.enabled(model.canFire);
         leaves.guess.visible(ownTurn);
         leaves.guess.enabled(model.canGuess);
-        leaves.actions.visible(setup || ownTurn);
+        leaves.cont.visible(linger);
+        leaves.cont.enabled(linger);
+        leaves.actions.visible(true);
         leaves.tray.visible(model.showTray);
         leaves.trayOrb1.visible(model.showTray);
         leaves.trayOrb2.visible(model.showTray);
         leaves.trayOrb3.visible(model.showTray);
         leaves.trayForward.visible(model.showTray);
         leaves.trayBack.visible(model.showTray);
+        leaves.leave.visible(true);
     }
 
     /** View-model for one chrome rebuild (phase, verbs, HUD readout). */
@@ -249,6 +369,12 @@ public final class PvpChromeUi {
         public final boolean showTray;
         public final OrbColorPalette palette;
         public final boolean leaveConfirmOpen;
+        public final SeatId firstSeat;
+        public final SeatId humanSeat;
+        public final boolean guessMiss;
+        public final HistoryMode historyMode;
+        public final Integer guessesLeft;
+        public final String clockLine;
 
         public Model(
                 PvpPresentation.UiPhase phase,
@@ -293,6 +419,117 @@ public final class PvpChromeUi {
                 boolean showTray,
                 OrbColorPalette palette,
                 boolean leaveConfirmOpen) {
+            this(
+                    phase,
+                    trayBoard,
+                    firerHud,
+                    fireLog,
+                    practicePort,
+                    practiceColorMask,
+                    inputLocked,
+                    canReady,
+                    canFire,
+                    canGuess,
+                    showTray,
+                    palette,
+                    leaveConfirmOpen,
+                    null,
+                    SeatId.A,
+                    false,
+                    HistoryMode.FULL);
+        }
+
+        public Model(
+                PvpPresentation.UiPhase phase,
+                PlacementBoard trayBoard,
+                FireObservation firerHud,
+                List<ObservedShot> fireLog,
+                Port practicePort,
+                Integer practiceColorMask,
+                boolean inputLocked,
+                boolean canReady,
+                boolean canFire,
+                boolean canGuess,
+                boolean showTray,
+                OrbColorPalette palette,
+                boolean leaveConfirmOpen,
+                SeatId firstSeat,
+                SeatId humanSeat) {
+            this(
+                    phase,
+                    trayBoard,
+                    firerHud,
+                    fireLog,
+                    practicePort,
+                    practiceColorMask,
+                    inputLocked,
+                    canReady,
+                    canFire,
+                    canGuess,
+                    showTray,
+                    palette,
+                    leaveConfirmOpen,
+                    firstSeat,
+                    humanSeat,
+                    false,
+                    HistoryMode.FULL);
+        }
+
+        public Model(
+                PvpPresentation.UiPhase phase,
+                PlacementBoard trayBoard,
+                FireObservation firerHud,
+                List<ObservedShot> fireLog,
+                Port practicePort,
+                Integer practiceColorMask,
+                boolean inputLocked,
+                boolean canReady,
+                boolean canFire,
+                boolean canGuess,
+                boolean showTray,
+                OrbColorPalette palette,
+                boolean leaveConfirmOpen,
+                SeatId firstSeat,
+                SeatId humanSeat,
+                boolean guessMiss) {
+            this(
+                    phase,
+                    trayBoard,
+                    firerHud,
+                    fireLog,
+                    practicePort,
+                    practiceColorMask,
+                    inputLocked,
+                    canReady,
+                    canFire,
+                    canGuess,
+                    showTray,
+                    palette,
+                    leaveConfirmOpen,
+                    firstSeat,
+                    humanSeat,
+                    guessMiss,
+                    HistoryMode.FULL);
+        }
+
+        public Model(
+                PvpPresentation.UiPhase phase,
+                PlacementBoard trayBoard,
+                FireObservation firerHud,
+                List<ObservedShot> fireLog,
+                Port practicePort,
+                Integer practiceColorMask,
+                boolean inputLocked,
+                boolean canReady,
+                boolean canFire,
+                boolean canGuess,
+                boolean showTray,
+                OrbColorPalette palette,
+                boolean leaveConfirmOpen,
+                SeatId firstSeat,
+                SeatId humanSeat,
+                boolean guessMiss,
+                HistoryMode historyMode) {
             this.phase = phase;
             this.trayBoard = trayBoard;
             this.firerHud = firerHud;
@@ -306,6 +543,53 @@ public final class PvpChromeUi {
             this.showTray = showTray;
             this.palette = palette == null ? OrbColorPalette.defaultPalette() : palette;
             this.leaveConfirmOpen = leaveConfirmOpen;
+            this.firstSeat = firstSeat;
+            this.humanSeat = humanSeat == null ? SeatId.A : humanSeat;
+            this.guessMiss = guessMiss;
+            this.historyMode = historyMode == null ? HistoryMode.FULL : historyMode;
+            this.guessesLeft = null;
+            this.clockLine = "";
+        }
+
+        public Model(
+                PvpPresentation.UiPhase phase,
+                PlacementBoard trayBoard,
+                FireObservation firerHud,
+                List<ObservedShot> fireLog,
+                Port practicePort,
+                Integer practiceColorMask,
+                boolean inputLocked,
+                boolean canReady,
+                boolean canFire,
+                boolean canGuess,
+                boolean showTray,
+                OrbColorPalette palette,
+                boolean leaveConfirmOpen,
+                SeatId firstSeat,
+                SeatId humanSeat,
+                boolean guessMiss,
+                HistoryMode historyMode,
+                Integer guessesLeft,
+                String clockLine) {
+            this.phase = phase;
+            this.trayBoard = trayBoard;
+            this.firerHud = firerHud;
+            this.fireLog = fireLog == null ? Collections.<ObservedShot>emptyList() : fireLog;
+            this.practicePort = practicePort;
+            this.practiceColorMask = practiceColorMask;
+            this.inputLocked = inputLocked;
+            this.canReady = canReady;
+            this.canFire = canFire;
+            this.canGuess = canGuess;
+            this.showTray = showTray;
+            this.palette = palette == null ? OrbColorPalette.defaultPalette() : palette;
+            this.leaveConfirmOpen = leaveConfirmOpen;
+            this.firstSeat = firstSeat;
+            this.humanSeat = humanSeat == null ? SeatId.A : humanSeat;
+            this.guessMiss = guessMiss;
+            this.historyMode = historyMode == null ? HistoryMode.FULL : historyMode;
+            this.guessesLeft = guessesLeft;
+            this.clockLine = clockLine == null ? "" : clockLine;
         }
 
         public static Model forPresentation(
@@ -325,7 +609,7 @@ public final class PvpChromeUi {
             List<ObservedShot> log =
                     presentation.kernelPhase() == MatchPhase.SETUP
                             ? Collections.<ObservedShot>emptyList()
-                            : presentation.fireLog();
+                            : filterHistory(presentation.fireLog(), presentation.historyMode());
             boolean showTray =
                     presentation.uiPhase() == PvpPresentation.UiPhase.SETUP
                             || presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN;
@@ -342,13 +626,136 @@ public final class PvpChromeUi {
                     canGuess,
                     showTray,
                     presentation.colorPalette(),
-                    presentation.leaveConfirmOpen());
+                    presentation.leaveConfirmOpen(),
+                    presentation.firstSeat(),
+                    presentation.humanSeat(),
+                    presentation.guessMissBanner(),
+                    presentation.historyMode(),
+                    presentation.guessesLeft(),
+                    clockLineFor(presentation));
+        }
+
+        static String clockLineFor(PvpPresentation presentation) {
+            if (presentation.kernelPhase() == MatchPhase.SETUP) {
+                Float left = presentation.setupRemainingSeconds();
+                if (left == null) {
+                    return "";
+                }
+                return "Setup " + formatClock(left.floatValue());
+            }
+            if (presentation.kernelPhase() == MatchPhase.PLAYING) {
+                Float left = presentation.matchRemainingSeconds();
+                if (left == null) {
+                    return "";
+                }
+                return "Match " + formatClock(left.floatValue());
+            }
+            return "";
+        }
+
+        static String formatClock(float seconds) {
+            int total = Math.max(0, (int) Math.ceil(seconds));
+            int minutes = total / 60;
+            int rem = total % 60;
+            return minutes + ":" + (rem < 10 ? "0" : "") + rem;
+        }
+
+        static List<ObservedShot> filterHistory(List<ObservedShot> log, HistoryMode mode) {
+            if (log == null || log.isEmpty() || mode == HistoryMode.BLIND) {
+                return Collections.<ObservedShot>emptyList();
+            }
+            if (mode == HistoryMode.LAST_3 && log.size() > 3) {
+                return log.subList(log.size() - 3, log.size());
+            }
+            return log;
+        }
+
+        public String missBanner() {
+            return guessMiss ? "Guess incorrect — turn lost" : "";
+        }
+
+        public String guessesLeftLine() {
+            if (guessesLeft == null) {
+                return "";
+            }
+            return "Guesses " + guessesLeft.intValue() + " left";
+        }
+
+        public String clockLine() {
+            return clockLine;
+        }
+
+        public String phaseLine() {
+            if (phase == PvpPresentation.UiPhase.SETUP) {
+                return LABEL_PHASE_SETUP;
+            }
+            if (phase == PvpPresentation.UiPhase.OWN_TURN) {
+                return LABEL_PHASE_OWN;
+            }
+            if (phase == PvpPresentation.UiPhase.FIRE_RESULT) {
+                return LABEL_PHASE_FIRE;
+            }
+            if (phase == PvpPresentation.UiPhase.INCOMING_FIRE) {
+                return LABEL_PHASE_INCOMING;
+            }
+            if (phase == PvpPresentation.UiPhase.AI_TURN) {
+                return LABEL_PHASE_AI;
+            }
+            if (phase == PvpPresentation.UiPhase.AI_GUESS_LINGER) {
+                return LABEL_PHASE_AI_GUESS;
+            }
+            if (phase == PvpPresentation.UiPhase.ENDED) {
+                return LABEL_PHASE_ENDED;
+            }
+            return phase.name();
+        }
+
+        /** Human HUD history rows: entry, exit or ABSORB, and color. */
+        public List<String> historyLines() {
+            List<String> rows = new ArrayList<String>();
+            for (int i = 0; i < fireLog.size(); i++) {
+                ObservedShot shot = fireLog.get(i);
+                String exit = shot.exitPort() == null ? "ABSORB" : shot.exitPort().toString();
+                rows.add(
+                        shot.entryPort()
+                                + " → "
+                                + exit
+                                + " · "
+                                + palette.label(shot.colorMask()));
+            }
+            return rows;
+        }
+
+        /** Linger readout for the shot just fired: entry, exit or ABSORB, and color. */
+        public String lingerLine() {
+            if (firerHud == null) {
+                return "";
+            }
+            Port exit = firerHud.exitPort();
+            String exitLabel = exit == null ? "ABSORB" : exit.toString();
+            return firerHud.entryPort()
+                    + " → "
+                    + exitLabel
+                    + " · "
+                    + palette.label(firerHud.colorMask());
+        }
+
+        /** Who opened play after both Ready. Empty during SETUP. */
+        public String starterLine() {
+            if (firstSeat == null || phase == PvpPresentation.UiPhase.SETUP) {
+                return "";
+            }
+            return firstSeat == humanSeat ? "You start" : "Opponent starts";
         }
 
         public String statusLine() {
             StringBuilder sb = new StringBuilder();
             sb.append("PvP: ").append(phase.name());
             sb.append("  ").append(palette.shortLabel());
+            String starter = starterLine();
+            if (!starter.isEmpty()) {
+                sb.append("  ").append(starter);
+            }
             if (phase == PvpPresentation.UiPhase.FIRE_RESULT) {
                 sb.append(" — Your Fire");
             } else if (phase == PvpPresentation.UiPhase.INCOMING_FIRE) {
@@ -372,7 +779,7 @@ public final class PvpChromeUi {
             if (practicePort != null) {
                 sb.append("  ").append(practiceLabel());
             }
-            if (!fireLog.isEmpty()) {
+            if (!fireLog.isEmpty() && historyMode != HistoryMode.BLIND) {
                 ObservedShot last = fireLog.get(fireLog.size() - 1);
                 sb.append("  Last ")
                         .append(last.entryPort())
@@ -405,15 +812,25 @@ public final class PvpChromeUi {
     }
 
     public static final class ChromeLeaves {
+        public final VBox top;
+        public final VBox bottom;
         public final Label status;
+        public final Label starter;
         public final Label remaining;
         public final Label practice;
+        public final Label miss;
+        public final Label clock;
+        public final Label guesses;
+        public final Label linger;
+        public final Scroll history;
+        public final List<Label> historyRows;
         public final HBox actions;
         public final HBox tray;
         public final Button leave;
         public final Button ready;
         public final Button fire;
         public final Button guess;
+        public final Button cont;
         public final Button trayOrb1;
         public final Button trayOrb2;
         public final Button trayOrb3;
@@ -421,29 +838,49 @@ public final class PvpChromeUi {
         public final Button trayBack;
 
         ChromeLeaves(
+                VBox top,
+                VBox bottom,
                 Label status,
+                Label starter,
                 Label remaining,
                 Label practice,
+                Label miss,
+                Label clock,
+                Label guesses,
+                Label linger,
+                Scroll history,
+                List<Label> historyRows,
                 HBox actions,
                 HBox tray,
                 Button leave,
                 Button ready,
                 Button fire,
                 Button guess,
+                Button cont,
                 Button trayOrb1,
                 Button trayOrb2,
                 Button trayOrb3,
                 Button trayForward,
                 Button trayBack) {
+            this.top = top;
+            this.bottom = bottom;
             this.status = status;
+            this.starter = starter;
             this.remaining = remaining;
             this.practice = practice;
+            this.miss = miss;
+            this.clock = clock;
+            this.guesses = guesses;
+            this.linger = linger;
+            this.history = history;
+            this.historyRows = historyRows;
             this.actions = actions;
             this.tray = tray;
             this.leave = leave;
             this.ready = ready;
             this.fire = fire;
             this.guess = guess;
+            this.cont = cont;
             this.trayOrb1 = trayOrb1;
             this.trayOrb2 = trayOrb2;
             this.trayOrb3 = trayOrb3;

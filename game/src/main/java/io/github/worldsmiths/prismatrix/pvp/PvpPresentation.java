@@ -38,6 +38,8 @@ public final class PvpPresentation {
         FIRE_RESULT,
         INCOMING_FIRE,
         AI_TURN,
+        /** Local linger after an AI Guess hit, before ENDED. */
+        AI_GUESS_LINGER,
         ENDED
     }
 
@@ -71,6 +73,13 @@ public final class PvpPresentation {
     private boolean leaveConfirmOpen;
     private boolean escapeKeyWasDown;
     private boolean backKeyWasDown;
+    private boolean guessMissBanner;
+    private int aiTurnHoldFrames;
+    private boolean holdAiGuessLinger;
+    private int boardTopReserve;
+    private int boardBottomReserve;
+    private int lastLogicalWidth = 360;
+    private int lastLogicalHeight = 640;
 
     public PvpPresentation(
             MatchKernel kernel,
@@ -137,6 +146,14 @@ public final class PvpPresentation {
         return kernel.forfeiter();
     }
 
+    public SeatId firstSeat() {
+        return kernel.firstSeat();
+    }
+
+    public SeatId humanSeat() {
+        return humanSeat;
+    }
+
     public boolean humanReady() {
         return kernel.seat(humanSeat).ready();
     }
@@ -155,6 +172,14 @@ public final class PvpPresentation {
 
     public Integer guessesLeft() {
         return kernel.viewFor(humanSeat).guessesLeft();
+    }
+
+    public Float setupRemainingSeconds() {
+        return kernel.setupRemainingSeconds();
+    }
+
+    public Float matchRemainingSeconds() {
+        return kernel.matchRemainingSeconds();
     }
 
     public void attachChrome(PvpChromeController controller) {
@@ -195,7 +220,8 @@ public final class PvpPresentation {
     public boolean inputLocked() {
         return uiPhase == UiPhase.AI_TURN
                 || uiPhase == UiPhase.INCOMING_FIRE
-                || uiPhase == UiPhase.FIRE_RESULT;
+                || uiPhase == UiPhase.FIRE_RESULT
+                || uiPhase == UiPhase.AI_GUESS_LINGER;
     }
 
     public FireObservation lastFirerHud() {
@@ -218,17 +244,17 @@ public final class PvpPresentation {
         return leaveConfirmOpen;
     }
 
+    public boolean guessMissBanner() {
+        return guessMissBanner;
+    }
+
     /** Setup Leave / Esc / Android Back: confirm before discarding. Stay keeps the match. */
     public void requestLeaveConfirm() {
         if (uiPhase == UiPhase.ENDED) {
             leaveNow();
             return;
         }
-        if (uiPhase == UiPhase.SETUP) {
-            leaveConfirmOpen = true;
-            return;
-        }
-        leaveNow();
+        leaveConfirmOpen = true;
     }
 
     public void stayInMatch() {
@@ -296,9 +322,6 @@ public final class PvpPresentation {
         if (input == null) {
             return;
         }
-        if (uiPhase == UiPhase.AI_TURN) {
-            return;
-        }
         boolean chromePress = false;
         if (chrome != null) {
             if (input.justTouched() && chrome.hitsControl(input.getX(), input.getY())) {
@@ -319,12 +342,28 @@ public final class PvpPresentation {
     }
 
     /** Frame prep: sizing, kernel sync, AI seat, overlay keys — no board/chrome pointer. */
+    /** Reframe the board into the band left after TOP/BOTTOM docks. */
+    public void frameBoard(int logicalWidth, int logicalHeight, int topReserve, int bottomReserve) {
+        lastLogicalWidth = logicalWidth > 0 ? logicalWidth : 360;
+        lastLogicalHeight = logicalHeight > 0 ? logicalHeight : 640;
+        boardTopReserve = Math.max(0, topReserve);
+        boardBottomReserve = Math.max(0, bottomReserve);
+        boardView.ensureSized(
+                lastLogicalWidth, lastLogicalHeight, boardTopReserve, boardBottomReserve);
+    }
+
+    public BoardView boardViewForTest() {
+        return boardView;
+    }
+
     public void tick(Input input, int screenWidth, int screenHeight) {
-        boardView.ensureSized(screenWidth, screenHeight);
+        lastLogicalWidth = screenWidth > 0 ? screenWidth : lastLogicalWidth;
+        lastLogicalHeight = screenHeight > 0 ? screenHeight : lastLogicalHeight;
+        boardView.ensureSized(
+                lastLogicalWidth, lastLogicalHeight, boardTopReserve, boardBottomReserve);
         syncPhaseFromKernel();
-        if (uiPhase == UiPhase.AI_TURN && !holdFireResult) {
-            runAiTurn();
-            syncPhaseFromKernel();
+        if (uiPhase != UiPhase.AI_TURN) {
+            aiTurnHoldFrames = 0;
         }
         if (input == null) {
             return;
@@ -333,10 +372,9 @@ public final class PvpPresentation {
         if (leaveConfirmOpen) {
             return;
         }
-        if (uiPhase == UiPhase.INCOMING_FIRE || uiPhase == UiPhase.FIRE_RESULT) {
-            if (input.justTouched()) {
-                dismissResultOverlay();
-            }
+        if (uiPhase == UiPhase.FIRE_RESULT
+                || uiPhase == UiPhase.INCOMING_FIRE
+                || uiPhase == UiPhase.AI_GUESS_LINGER) {
             handleContinueKeys(input);
             return;
         }
@@ -344,6 +382,11 @@ public final class PvpPresentation {
             return;
         }
         handleKeys(input);
+    }
+
+    /** Continue from FIRE_RESULT / INCOMING_FIRE / AI Guess linger. */
+    public void continueLinger() {
+        dismissResultOverlay();
     }
 
     /** Human Fire verb — HUD only; never pushes opponent path into BoardView. */
@@ -359,6 +402,7 @@ public final class PvpPresentation {
         }
         MatchActionResult result = kernel.fire(humanSeat, port);
         if (result.accepted()) {
+            guessMissBanner = false;
             lastFirerHud = kernel.lastFirerFire();
             boardView.clearBeam();
             practiceTrace = null;
@@ -375,10 +419,35 @@ public final class PvpPresentation {
             Input input, int logicalWidth, int logicalHeight, Viewport viewport) {
         tick(input, logicalWidth, logicalHeight);
         pollChromeAndBoard(input, viewport);
+        actAiIfDue();
+    }
+
+    /**
+     * Run the AI seat after chrome poll so a two-frame Leave on {@link UiPhase#AI_TURN} lands
+     * before the opponent acts. AI_TURN stays up for the show frame plus a press/release pair.
+     */
+    public void actAiIfDue() {
+        syncPhaseFromKernel();
+        if (uiPhase != UiPhase.AI_TURN || holdFireResult || leaveConfirmOpen) {
+            if (uiPhase != UiPhase.AI_TURN) {
+                aiTurnHoldFrames = 0;
+            }
+            return;
+        }
+        aiTurnHoldFrames++;
+        if (aiTurnHoldFrames <= 2) {
+            return;
+        }
+        runAiTurn();
+        syncPhaseFromKernel();
+        if (uiPhase != UiPhase.AI_TURN) {
+            aiTurnHoldFrames = 0;
+        }
     }
 
     public void render(Draw2D draw2d, Font font, int screenWidth, int screenHeight) {
-        boardView.ensureSized(screenWidth, screenHeight);
+        boardView.ensureSized(
+                screenWidth, screenHeight, boardTopReserve, boardBottomReserve);
         BoardState bound = boundBoard();
         Port highlight = null;
         boardView.clearFireResultPorts();
@@ -418,7 +487,9 @@ public final class PvpPresentation {
         if (uiPhase == UiPhase.SETUP) {
             return secretBoard.toBoardState();
         }
-        if (uiPhase == UiPhase.INCOMING_FIRE || uiPhase == UiPhase.AI_TURN) {
+        if (uiPhase == UiPhase.INCOMING_FIRE
+                || uiPhase == UiPhase.AI_TURN
+                || uiPhase == UiPhase.AI_GUESS_LINGER) {
             BoardState secret = kernel.seat(humanSeat).secret();
             if (secret != null) {
                 return secret;
@@ -430,6 +501,10 @@ public final class PvpPresentation {
 
     private void syncPhaseFromKernel() {
         MatchPhase phase = kernel.phase();
+        if (holdAiGuessLinger) {
+            uiPhase = UiPhase.AI_GUESS_LINGER;
+            return;
+        }
         if (phase == MatchPhase.ENDED) {
             uiPhase = UiPhase.ENDED;
             boardView.clearBeam();
@@ -467,16 +542,17 @@ public final class PvpPresentation {
             boardView.clearFireResultPorts();
             // Keep lastFirerHud text until AI Fire overwrites; ports clear on dismiss.
             syncPhaseFromKernel();
-            if (uiPhase == UiPhase.AI_TURN) {
-                runAiTurn();
-                syncPhaseFromKernel();
-            }
             return;
         }
         if (uiPhase == UiPhase.INCOMING_FIRE) {
             pendingOwnerBeam = null;
             boardView.clearBeam();
             uiPhase = UiPhase.OWN_TURN;
+            return;
+        }
+        if (uiPhase == UiPhase.AI_GUESS_LINGER) {
+            holdAiGuessLinger = false;
+            syncPhaseFromKernel();
         }
     }
 
@@ -505,6 +581,9 @@ public final class PvpPresentation {
                 pendingOwnerBeam = null;
                 boardView.clearBeam();
                 aiActedThisTurn = true;
+                if (kernel.phase() == MatchPhase.ENDED) {
+                    holdAiGuessLinger = true;
+                }
             }
         }
     }
@@ -596,6 +675,10 @@ public final class PvpPresentation {
         }
         if (PvpChromeUi.ID_GUESS.equals(id)) {
             tryGuess();
+            return;
+        }
+        if (PvpChromeUi.ID_CONTINUE.equals(id)) {
+            continueLinger();
         }
     }
 
@@ -684,6 +767,7 @@ public final class PvpPresentation {
             pendingOwnerBeam = null;
             boardView.clearBeam();
             aiActedThisTurn = false;
+            guessMissBanner = kernel.phase() != MatchPhase.ENDED;
             syncPhaseFromKernel();
         }
     }
