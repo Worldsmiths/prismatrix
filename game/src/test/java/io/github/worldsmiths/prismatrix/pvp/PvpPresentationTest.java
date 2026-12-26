@@ -90,9 +90,7 @@ class PvpPresentationTest {
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, scripted, d3, new Random(1));
 
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
+        advanceAiTurn(presentation, services);
         presentation.render(services.draw2d(), null, 800, 600);
         assertTrue(
                 containsKind(d3.commands(), FakeD3.Command.Kind.CREATE_BOX_EMISSIVE),
@@ -392,9 +390,7 @@ class PvpPresentationTest {
         assertTrue(
                 presentation.uiPhase() != PvpPresentation.UiPhase.FIRE_RESULT,
                 "Continue must dismiss Fire linger");
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
+        advanceAiTurn(presentation, services);
         assertTrue(decideCount[0] >= 1, "next seat may act only after Continue");
     }
 
@@ -458,9 +454,7 @@ class PvpPresentationTest {
         PvpPresentation presentation =
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, scripted, services.d3(), new Random(1));
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
+        advanceAiTurn(presentation, services);
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE);
 
         FakeInput input = services.input();
@@ -497,9 +491,7 @@ class PvpPresentationTest {
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, scripted, services.d3(), new Random(1));
 
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
+        advanceAiTurn(presentation, services);
         assertTrue(presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE);
 
         presentation.continueLinger();
@@ -598,9 +590,7 @@ class PvpPresentationTest {
         PvpPresentation presentation =
                 new PvpPresentation(
                         kernel, SeatId.A, SeatId.B, guesser, services.d3(), new Random(1));
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
-        presentation.update(services.input(), 800, 600, services.viewport());
+        advanceAiTurn(presentation, services);
 
         assertTrue(
                 presentation.uiPhase() != PvpPresentation.UiPhase.ENDED,
@@ -690,11 +680,21 @@ class PvpPresentationTest {
                         && presentation.deductionBoard().remainingMirrors() < before);
     }
 
+    private static void advanceAiTurn(
+            PvpPresentation presentation, FakeEngineServices services) {
+        for (int i = 0; i < 80; i++) {
+            if (presentation.uiPhase() != PvpPresentation.UiPhase.AI_TURN) {
+                return;
+            }
+            presentation.update(services.input(), 800, 600, services.viewport());
+        }
+    }
+
     private static void playHumanFireAndReturn(
             PvpPresentation presentation, FakeEngineServices services, Port entry) {
         assertTrue(presentation.fireAsHuman(entry).accepted());
         presentation.continueLinger();
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 80; i++) {
             if (presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN) {
                 return;
             }

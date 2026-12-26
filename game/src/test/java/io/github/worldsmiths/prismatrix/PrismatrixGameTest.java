@@ -1346,6 +1346,71 @@ class PrismatrixGameTest {
     }
 
     @Test
+    void leaveTapAfterMoreThanTwoAiTurnFramesStillOpensConfirm() {
+        FakeEngineServices services = bootServices(false);
+        PrismatrixGame game = new PrismatrixGame();
+        game.create(services);
+        FakeInput input = services.input();
+
+        game.goToMenuPhase(MenuPhase.MATCH_SETTINGS);
+        game.enterPvpForTest(false);
+        fillClassic(game.pvpPresentationForTest().secretBoard());
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_READY);
+        reachOwnTurn(game, input);
+        game.pvpPresentationForTest().practicePort(Port.of(Port.Side.T, 0, 8));
+        game.update(0.016f);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_FIRE);
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_CONTINUE);
+        assertEquals(PvpPresentation.UiPhase.AI_TURN, game.pvpPresentationForTest().uiPhase());
+        assertEquals(
+                PvpChromeUi.LABEL_PHASE_AI, game.pvpPresentationForTest().chromeModel().phaseLine());
+
+        for (int i = 0; i < 5; i++) {
+            game.update(0.016f);
+            game.renderOverlay();
+            input.beginFrame();
+        }
+
+        assertEquals(
+                PvpPresentation.UiPhase.AI_TURN,
+                game.pvpPresentationForTest().uiPhase(),
+                "AI must not act before the player can see Opponent playing and tap Leave");
+        tapPvpChrome(input, game, PvpChromeUi.ID_LEAVE);
+        assertTrue(
+                game.pvpPresentationForTest().leaveConfirmOpen(),
+                "Leave after more than two AI_TURN frames must still open Confirm");
+        assertEquals(
+                PvpPresentation.UiPhase.AI_TURN,
+                game.pvpPresentationForTest().uiPhase(),
+                "Leave must confirm before the opponent acts");
+
+        for (int i = 0; i < 80; i++) {
+            game.update(0.016f);
+            game.renderOverlay();
+            input.beginFrame();
+        }
+        assertEquals(
+                PvpPresentation.UiPhase.AI_TURN,
+                game.pvpPresentationForTest().uiPhase(),
+                "Leave confirm must pause the AI");
+
+        game.renderOverlay();
+        tapPvpChrome(input, game, PvpChromeUi.ID_STAY);
+        assertEquals(PrismatrixGame.PlayMode.PVP, game.playMode());
+        assertFalse(game.pvpPresentationForTest().leaveConfirmOpen());
+        assertEquals(MatchPhase.PLAYING, game.pvpPresentationForTest().kernelPhase());
+
+        reachOwnTurn(game, input);
+        assertEquals(PvpPresentation.UiPhase.OWN_TURN, game.pvpPresentationForTest().uiPhase());
+
+        game.dispose();
+    }
+
+    @Test
     void timedMatchShowsAClockWhileUntimedClassicDoesNot() {
         FakeEngineServices services = bootServices(false);
         PrismatrixGame game = new PrismatrixGame();
@@ -1663,7 +1728,7 @@ class PrismatrixGameTest {
     }
 
     private static void reachOwnTurn(PrismatrixGame game, FakeInput input) {
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 120; i++) {
             PvpPresentation presentation = game.pvpPresentationForTest();
             if (presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN) {
                 return;

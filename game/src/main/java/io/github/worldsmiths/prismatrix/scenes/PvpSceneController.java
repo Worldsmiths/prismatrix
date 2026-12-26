@@ -100,7 +100,7 @@ public final class PvpSceneController implements SceneController {
         presentation.pollChromeAndBoard(
                 runtime.services().input(), runtime.services().viewport());
         if (presentation != null) {
-            presentation.actAiIfDue();
+            presentation.actAiIfDue(delta);
         }
     }
 

@@ -74,7 +74,10 @@ public final class PvpPresentation {
     private boolean escapeKeyWasDown;
     private boolean backKeyWasDown;
     private boolean guessMissBanner;
-    private int aiTurnHoldFrames;
+    /** Player-visible Opponent playing beat so Leave is tappable before the AI acts. */
+    private static final float AI_TURN_HOLD_SECONDS = 1f;
+
+    private float aiTurnHoldSeconds;
     private boolean holdAiGuessLinger;
     private int boardTopReserve;
     private int boardBottomReserve;
@@ -363,7 +366,7 @@ public final class PvpPresentation {
                 lastLogicalWidth, lastLogicalHeight, boardTopReserve, boardBottomReserve);
         syncPhaseFromKernel();
         if (uiPhase != UiPhase.AI_TURN) {
-            aiTurnHoldFrames = 0;
+            aiTurnHoldSeconds = 0f;
         }
         if (input == null) {
             return;
@@ -419,29 +422,36 @@ public final class PvpPresentation {
             Input input, int logicalWidth, int logicalHeight, Viewport viewport) {
         tick(input, logicalWidth, logicalHeight);
         pollChromeAndBoard(input, viewport);
-        actAiIfDue();
+        actAiIfDue(1f / 60f);
     }
 
     /**
      * Run the AI seat after chrome poll so a two-frame Leave on {@link UiPhase#AI_TURN} lands
-     * before the opponent acts. AI_TURN stays up for the show frame plus a press/release pair.
+     * before the opponent acts. AI_TURN stays up for {@link #AI_TURN_HOLD_SECONDS} of accumulated
+     * time so the player can see Opponent playing and tap Leave. Leave confirm pauses the hold.
      */
     public void actAiIfDue() {
+        actAiIfDue(1f / 60f);
+    }
+
+    public void actAiIfDue(float deltaSeconds) {
         syncPhaseFromKernel();
         if (uiPhase != UiPhase.AI_TURN || holdFireResult || leaveConfirmOpen) {
             if (uiPhase != UiPhase.AI_TURN) {
-                aiTurnHoldFrames = 0;
+                aiTurnHoldSeconds = 0f;
             }
             return;
         }
-        aiTurnHoldFrames++;
-        if (aiTurnHoldFrames <= 2) {
+        if (deltaSeconds > 0f) {
+            aiTurnHoldSeconds += deltaSeconds;
+        }
+        if (aiTurnHoldSeconds < AI_TURN_HOLD_SECONDS) {
             return;
         }
         runAiTurn();
         syncPhaseFromKernel();
         if (uiPhase != UiPhase.AI_TURN) {
-            aiTurnHoldFrames = 0;
+            aiTurnHoldSeconds = 0f;
         }
     }
 
