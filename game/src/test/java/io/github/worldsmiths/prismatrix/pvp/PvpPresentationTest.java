@@ -174,6 +174,10 @@ class PvpPresentationTest {
         playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 1, 8));
 
         java.util.List<String> rows = presentation.chromeModel().historyLines();
+        assertTrue(
+                presentation.chromeModel().lingerLine().isEmpty(),
+                "Full history after Continue must not keep a leftover linger line: "
+                        + presentation.chromeModel().lingerLine());
         assertTrue(rows.size() == 2, "Full history must list every own shot, got " + rows);
         assertTrue(rows.get(0).contains("T0"), rows.get(0));
         assertTrue(rows.get(1).contains("T1"), rows.get(1));
@@ -208,6 +212,10 @@ class PvpPresentationTest {
         playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 3, 8));
 
         java.util.List<String> rows = presentation.chromeModel().historyLines();
+        assertTrue(
+                presentation.chromeModel().lingerLine().isEmpty(),
+                "Last 3 after Continue must not keep a leftover linger line: "
+                        + presentation.chromeModel().lingerLine());
         assertTrue(rows.size() == 3, "Last 3 must keep three own shots, got " + rows);
         assertTrue(rows.get(0).contains("T1"), rows.get(0));
         assertTrue(rows.get(2).contains("T3"), rows.get(2));
@@ -245,6 +253,54 @@ class PvpPresentationTest {
         assertTrue(
                 linger.contains(presentation.colorPalette().label(hud.colorMask())),
                 "Blind linger missing color: " + linger);
+    }
+
+    @Test
+    void blindHistoryAfterContinueHidesLingerAndLog() {
+        FakeEngineServices services = new FakeEngineServices();
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.BLIND);
+        presentation.update(services.input(), 800, 600, services.viewport());
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        assertTrue(presentation.fireAsHuman(entry).accepted());
+
+        String linger = presentation.chromeModel().lingerLine();
+        FireObservation hud = presentation.lastFirerHud();
+        assertTrue(linger.contains(entry.toString()), "Blind linger missing entry: " + linger);
+        String exitLabel = hud.exitPort() == null ? "ABSORB" : hud.exitPort().toString();
+        assertTrue(linger.contains(exitLabel), "Blind linger missing exit: " + linger);
+        assertTrue(
+                linger.contains(presentation.colorPalette().label(hud.colorMask())),
+                "Blind linger missing color: " + linger);
+
+        presentation.continueLinger();
+
+        assertTrue(
+                presentation.uiPhase() != PvpPresentation.UiPhase.FIRE_RESULT,
+                "Continue must dismiss Fire linger");
+        String after = presentation.chromeModel().lingerLine();
+        assertTrue(
+                after.isEmpty(),
+                "Blind must not keep last-shot linger after Continue: " + after);
+        assertTrue(
+                presentation.chromeModel().historyLines().isEmpty(),
+                "Blind must keep the history log hidden after Continue");
+        assertTrue(
+                presentation.chromeModel().statusLine().indexOf("Last ") < 0,
+                "Blind must hide the Last line after Continue: "
+                        + presentation.chromeModel().statusLine());
+        assertTrue(
+                presentation.chromeModel().statusLine().indexOf("  Fire ") < 0,
+                "Blind must hide last-shot status after Continue: "
+                        + presentation.chromeModel().statusLine());
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.github.worldsmiths.prismatrix.pvp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.worldsmiths.core.FakeDraw2D;
@@ -125,6 +126,73 @@ class PvpChromeUiTest {
         assertTrue(
                 top.y + top.height < bottom.y,
                 "board band must remain between TOP and BOTTOM docks");
+    }
+
+    @Test
+    void topDockStacksHudTallerThanTheRootPanelBand() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.FULL);
+        presentation.update(services.input(), 360, 640, services.viewport());
+        assertTrue(presentation.fireAsHuman(Port.of(Port.Side.T, 0, 8)).accepted());
+        presentation.continueLinger();
+        for (int i = 0; i < 80; i++) {
+            if (presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN) {
+                break;
+            }
+            if (presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE
+                    || presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT) {
+                presentation.continueLinger();
+            }
+            presentation.update(services.input(), 360, 640, services.viewport());
+        }
+        assertTrue(
+                presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN,
+                "expected own turn after one shot, was " + presentation.uiPhase());
+        assertTrue(
+                !presentation.chromeModel().historyLines().isEmpty(),
+                "Full history must show the own shot");
+
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        UiBounds top = chrome.dockBounds(PvpChromeUi.ID_TOP);
+        assertTrue(
+                top.height > 40f,
+                "TOP dock must stack HUD taller than the 40px Panel band, height=" + top.height);
+        FakeUiKit.Command status = lastLayout(uiKit.commands(), PvpChromeUi.ID_HUD_STATUS);
+        FakeUiKit.Command linger = lastLayout(uiKit.commands(), PvpChromeUi.ID_HUD_LINGER);
+        FakeUiKit.Command history = lastLayout(uiKit.commands(), PvpChromeUi.ID_HISTORY);
+        assertNotNull(status, "status layout missing");
+        boolean lingerShown = linger != null && linger.height > 0f;
+        boolean historyShown = history != null && history.height > 0f;
+        assertTrue(lingerShown || historyShown, "linger or history must be laid out");
+        if (lingerShown) {
+            assertTrue(
+                    status.y != linger.y,
+                    "status and linger must not share Y: status="
+                            + status.y
+                            + " linger="
+                            + linger.y);
+        }
+        if (historyShown) {
+            assertTrue(
+                    status.y != history.y,
+                    "status and history must not share Y: status="
+                            + status.y
+                            + " history="
+                            + history.y);
+        }
     }
 
     @Test
@@ -399,6 +467,16 @@ class PvpChromeUiTest {
             }
         }
         return false;
+    }
+
+    private static FakeUiKit.Command lastLayout(List<FakeUiKit.Command> commands, String id) {
+        FakeUiKit.Command last = null;
+        for (FakeUiKit.Command command : commands) {
+            if (command.kind == FakeUiKit.Command.Kind.LAYOUT && id.equals(command.id)) {
+                last = command;
+            }
+        }
+        return last;
     }
 
     private static boolean containsActivatedHit(List<FakeUiKit.Command> commands, String id) {

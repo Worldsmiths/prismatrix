@@ -748,9 +748,12 @@ public final class PvpChromeUi {
                 boolean canFire,
                 boolean canGuess,
                 PlacementBoard trayBoard) {
-            FireObservation hud = presentation.lastFirerHud();
-            if (hud != null && hud.visitedCells() != null) {
-                hud = null;
+            FireObservation hud = null;
+            if (presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT) {
+                hud = presentation.lastFirerHud();
+                if (hud != null && hud.visitedCells() != null) {
+                    hud = null;
+                }
             }
             Integer practiceColor =
                     presentation.selectedPort() != null && presentation.practiceColorMask() != null
