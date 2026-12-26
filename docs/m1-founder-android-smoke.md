@@ -47,7 +47,7 @@ Maps to plan **M1**; AC3–AC5.
 7. With inventory spent, tap **Verify** (on-screen button, ≥48 logical min-hit). **Enter** / **V** should still Verify on hardware keyboard if attached.
 8. Expect Verify **OK** or **FAIL** per placement; Verify disabled while mirrors remain.
 
-**Pass:** Steps 2–7 without keyboard. Test Fire is puzzle port tap, not PvP **Fire**.
+**Pass:** Steps 2–7 without keyboard. Test Fire is puzzle port tap, not PvP **Fire**. Port pick now includes expanded slop shared with PvP (`BoardPlane.portAt`); re-sign this port tap after the T4 placement slice.
 
 **Back / Esc:** On-screen **Back** (play chrome) returns to Hub without a keyboard. Desktop **Esc** still returns to Hub.
 

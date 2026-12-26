@@ -68,6 +68,9 @@ public final class PvpPresentation {
     private PvpChromeController chrome;
     private Integer practiceColorMask;
     private Runnable onLeavePlay;
+    private boolean leaveConfirmOpen;
+    private boolean escapeKeyWasDown;
+    private boolean backKeyWasDown;
 
     public PvpPresentation(
             MatchKernel kernel,
@@ -211,6 +214,34 @@ public final class PvpPresentation {
         return selectedPort;
     }
 
+    public boolean leaveConfirmOpen() {
+        return leaveConfirmOpen;
+    }
+
+    /** Setup Leave / Esc / Android Back: confirm before discarding. Stay keeps the match. */
+    public void requestLeaveConfirm() {
+        if (uiPhase == UiPhase.ENDED) {
+            leaveNow();
+            return;
+        }
+        if (uiPhase == UiPhase.SETUP) {
+            leaveConfirmOpen = true;
+            return;
+        }
+        leaveNow();
+    }
+
+    public void stayInMatch() {
+        leaveConfirmOpen = false;
+    }
+
+    private void leaveNow() {
+        leaveConfirmOpen = false;
+        if (onLeavePlay != null) {
+            onLeavePlay.run();
+        }
+    }
+
     /**
      * Practice Trace on the board currently being edited (secret in Setup, guess on OwnTurn). Not
      * a match Fire. Tapping the same port again clears the practice beam.
@@ -279,6 +310,9 @@ public final class PvpPresentation {
                 return;
             }
         }
+        if (leaveConfirmOpen) {
+            return;
+        }
         if (!chromePress && input.justTouched()) {
             onBoardTap(input.getX(), input.getY(), viewport);
         }
@@ -293,6 +327,10 @@ public final class PvpPresentation {
             syncPhaseFromKernel();
         }
         if (input == null) {
+            return;
+        }
+        handleLeaveKeys(input);
+        if (leaveConfirmOpen) {
             return;
         }
         if (uiPhase == UiPhase.INCOMING_FIRE || uiPhase == UiPhase.FIRE_RESULT) {
@@ -482,6 +520,20 @@ public final class PvpPresentation {
         continueKeyWasDown = cont;
     }
 
+    private void handleLeaveKeys(Input input) {
+        boolean esc = input.isKeyDown(Key.ESCAPE);
+        boolean back = input.isKeyDown(Key.BACK);
+        if ((esc && !escapeKeyWasDown) || (back && !backKeyWasDown)) {
+            if (leaveConfirmOpen) {
+                stayInMatch();
+            } else {
+                requestLeaveConfirm();
+            }
+        }
+        escapeKeyWasDown = esc;
+        backKeyWasDown = back;
+    }
+
     private void handleKeys(Input input) {
         boolean readyDown = input.isKeyDown(Key.ENTER) || input.isKeyDown(Key.R);
         if (readyDown && !readyKeyWasDown && uiPhase == UiPhase.SETUP) {
@@ -501,9 +553,15 @@ public final class PvpPresentation {
             return;
         }
         if (PvpChromeUi.ID_LEAVE.equals(id)) {
-            if (onLeavePlay != null) {
-                onLeavePlay.run();
-            }
+            requestLeaveConfirm();
+            return;
+        }
+        if (PvpChromeUi.ID_STAY.equals(id)) {
+            stayInMatch();
+            return;
+        }
+        if (PvpChromeUi.ID_CONFIRM_LEAVE.equals(id)) {
+            leaveNow();
             return;
         }
         if (PvpChromeUi.ID_TRAY_ORB_1.equals(id)) {

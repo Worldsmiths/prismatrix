@@ -5,6 +5,7 @@ import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.HBox;
 import io.github.worldsmiths.core.ui.Label;
+import io.github.worldsmiths.core.ui.ModalOverlay;
 import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.VBox;
@@ -19,6 +20,8 @@ public final class PvpChromeUi {
 
     public static final String ID_ROOT = "pvp-chrome-root";
     public static final String ID_HUD_STATUS = "pvp-hud-status";
+    public static final String ID_HUD_REMAINING = "pvp-hud-remaining";
+    public static final String ID_HUD_PRACTICE = "pvp-hud-practice";
     public static final String ID_ACTIONS = "pvp-actions";
     public static final String ID_TRAY = "pvp-tray";
 
@@ -26,6 +29,13 @@ public final class PvpChromeUi {
     public static final String ID_FIRE = "pvp-fire";
     public static final String ID_GUESS = "pvp-guess";
     public static final String ID_LEAVE = "pvp-leave";
+    public static final String ID_LEAVE_CONFIRM = "pvp-leave-confirm";
+    public static final String ID_LEAVE_CONFIRM_BODY = "pvp-leave-confirm-body";
+    public static final String ID_LEAVE_CONFIRM_TITLE = "pvp-leave-confirm-title";
+    public static final String ID_LEAVE_CONFIRM_COPY = "pvp-leave-confirm-copy";
+    public static final String ID_LEAVE_CONFIRM_ROW = "pvp-leave-confirm-row";
+    public static final String ID_STAY = "pvp-stay";
+    public static final String ID_CONFIRM_LEAVE = "pvp-confirm-leave";
     public static final String ID_TRAY_ORB_1 = "pvp-tray-orb-1";
     public static final String ID_TRAY_ORB_2 = "pvp-tray-orb-2";
     public static final String ID_TRAY_ORB_3 = "pvp-tray-orb-3";
@@ -35,7 +45,11 @@ public final class PvpChromeUi {
     public static final String LABEL_READY = "Ready";
     public static final String LABEL_FIRE = "Fire";
     public static final String LABEL_GUESS = "Guess";
-    public static final String LABEL_LEAVE = "Back";
+    public static final String LABEL_LEAVE = "Leave";
+    public static final String LABEL_STAY = "Stay";
+    public static final String LABEL_LEAVE_MATCH = "Leave match?";
+    public static final String LABEL_LEAVE_CONFIRM_COPY =
+            "This abandons placement. The opponent board stays hidden.";
     public static final String LABEL_ORB_1 = "1";
     public static final String LABEL_ORB_2 = "2";
     public static final String LABEL_ORB_3 = "3";
@@ -43,6 +57,8 @@ public final class PvpChromeUi {
     public static final String LABEL_BACK = "\\";
     /** Seeded in Fake tests; production HUD uses {@link Model#statusLine()}. */
     public static final String HUD_STATUS_PLACEHOLDER = "PvP status";
+    public static final String PRACTICE_LABEL = "Practice — local preview";
+    public static final String REMAINING_PLACEHOLDER = "Orbs 3 left · Mirrors 4 left";
 
     private PvpChromeUi() {}
 
@@ -54,15 +70,22 @@ public final class PvpChromeUi {
         seedMeasureOnce(kit, LABEL_READY, 48f);
         seedMeasureOnce(kit, LABEL_FIRE, 32f);
         seedMeasureOnce(kit, LABEL_GUESS, 40f);
-        seedMeasureOnce(kit, LABEL_LEAVE, 32f);
+        seedMeasureOnce(kit, LABEL_LEAVE, 40f);
+        seedMeasureOnce(kit, LABEL_STAY, 40f);
+        seedMeasureOnce(kit, LABEL_LEAVE_MATCH, 96f);
+        seedMeasureOnce(kit, LABEL_LEAVE_CONFIRM_COPY, 280f);
         seedMeasureOnce(kit, LABEL_ORB_1, 16f);
         seedMeasureOnce(kit, LABEL_ORB_2, 16f);
         seedMeasureOnce(kit, LABEL_ORB_3, 16f);
         seedMeasureOnce(kit, LABEL_FORWARD, 16f);
         seedMeasureOnce(kit, LABEL_BACK, 16f);
         seedMeasureOnce(kit, HUD_STATUS_PLACEHOLDER, 120f);
+        seedMeasureOnce(kit, REMAINING_PLACEHOLDER, 180f);
+        seedMeasureOnce(kit, PRACTICE_LABEL, 160f);
         String status = model.statusLine();
         seedMeasureOnce(kit, status, Math.max(120f, status.length() * 6f));
+        String remaining = model.remainingLine();
+        seedMeasureOnce(kit, remaining, Math.max(120f, remaining.length() * 6f));
         try {
             kit.seedMeasureLineHeight(20f);
         } catch (EngineException ignored) {
@@ -91,6 +114,10 @@ public final class PvpChromeUi {
         VBox root = kit.vbox(ID_ROOT);
         Label status = kit.label(ID_HUD_STATUS, model.statusLine());
         root.add(status);
+        Label remaining = kit.label(ID_HUD_REMAINING, model.remainingLine());
+        root.add(remaining);
+        Label practice = kit.label(ID_HUD_PRACTICE, PRACTICE_LABEL);
+        root.add(practice);
 
         Button leave = kit.button(ID_LEAVE, LABEL_LEAVE);
         root.add(leave);
@@ -128,9 +155,57 @@ public final class PvpChromeUi {
 
         ChromeLeaves leaves =
                 new ChromeLeaves(
-                        status, actions, tray, leave, ready, fire, guess, orb1, orb2, orb3, forward, back);
+                        status,
+                        remaining,
+                        practice,
+                        actions,
+                        tray,
+                        leave,
+                        ready,
+                        fire,
+                        guess,
+                        orb1,
+                        orb2,
+                        orb3,
+                        forward,
+                        back);
         apply(leaves, model);
         return leaves;
+    }
+
+    /** One Modal slot for Confirm Leave. Call once per retained chrome tree. */
+    public static ConfirmLeaves buildLeaveConfirm(UiKit kit) {
+        if (kit == null) {
+            throw new NullPointerException("kit");
+        }
+        ModalOverlay modal = kit.modalOverlay(ID_LEAVE_CONFIRM);
+        modal.dismissOnCancel(false);
+        VBox body = kit.vbox(ID_LEAVE_CONFIRM_BODY);
+        body.add(kit.label(ID_LEAVE_CONFIRM_TITLE, LABEL_LEAVE_MATCH));
+        body.add(kit.label(ID_LEAVE_CONFIRM_COPY, LABEL_LEAVE_CONFIRM_COPY));
+        HBox row = kit.hbox(ID_LEAVE_CONFIRM_ROW);
+        Button stay = kit.button(ID_STAY, LABEL_STAY);
+        Button leave = kit.button(ID_CONFIRM_LEAVE, LABEL_LEAVE);
+        row.add(stay);
+        row.add(leave);
+        body.add(row);
+        modal.add(body);
+        kit.focusScope().add(stay);
+        kit.focusScope().add(leave);
+        modal.visible(false);
+        return new ConfirmLeaves(modal, stay, leave);
+    }
+
+    public static final class ConfirmLeaves {
+        public final ModalOverlay modal;
+        public final Button stay;
+        public final Button leave;
+
+        ConfirmLeaves(ModalOverlay modal, Button stay, Button leave) {
+            this.modal = modal;
+            this.stay = stay;
+            this.leave = leave;
+        }
     }
 
     /** Updates HUD text, verb enabled state, and phase/tray visibility without rebuilding. */
@@ -141,6 +216,9 @@ public final class PvpChromeUi {
         leaves.status.text(model.statusLine());
         boolean setup = model.phase == PvpPresentation.UiPhase.SETUP;
         boolean ownTurn = model.phase == PvpPresentation.UiPhase.OWN_TURN;
+        leaves.remaining.text(model.remainingLine());
+        leaves.remaining.visible(setup && model.trayBoard != null);
+        leaves.practice.visible(model.practicePort != null);
         leaves.ready.visible(setup);
         leaves.ready.enabled(model.canReady);
         leaves.fire.visible(ownTurn);
@@ -170,6 +248,7 @@ public final class PvpChromeUi {
         public final boolean canGuess;
         public final boolean showTray;
         public final OrbColorPalette palette;
+        public final boolean leaveConfirmOpen;
 
         public Model(
                 PvpPresentation.UiPhase phase,
@@ -184,6 +263,36 @@ public final class PvpChromeUi {
                 boolean canGuess,
                 boolean showTray,
                 OrbColorPalette palette) {
+            this(
+                    phase,
+                    trayBoard,
+                    firerHud,
+                    fireLog,
+                    practicePort,
+                    practiceColorMask,
+                    inputLocked,
+                    canReady,
+                    canFire,
+                    canGuess,
+                    showTray,
+                    palette,
+                    false);
+        }
+
+        public Model(
+                PvpPresentation.UiPhase phase,
+                PlacementBoard trayBoard,
+                FireObservation firerHud,
+                List<ObservedShot> fireLog,
+                Port practicePort,
+                Integer practiceColorMask,
+                boolean inputLocked,
+                boolean canReady,
+                boolean canFire,
+                boolean canGuess,
+                boolean showTray,
+                OrbColorPalette palette,
+                boolean leaveConfirmOpen) {
             this.phase = phase;
             this.trayBoard = trayBoard;
             this.firerHud = firerHud;
@@ -196,6 +305,7 @@ public final class PvpChromeUi {
             this.canGuess = canGuess;
             this.showTray = showTray;
             this.palette = palette == null ? OrbColorPalette.defaultPalette() : palette;
+            this.leaveConfirmOpen = leaveConfirmOpen;
         }
 
         public static Model forPresentation(
@@ -231,7 +341,8 @@ public final class PvpChromeUi {
                     canFire,
                     canGuess,
                     showTray,
-                    presentation.colorPalette());
+                    presentation.colorPalette(),
+                    presentation.leaveConfirmOpen());
         }
 
         public String statusLine() {
@@ -246,10 +357,7 @@ public final class PvpChromeUi {
                 sb.append(" — Input locked");
             }
             if (phase == PvpPresentation.UiPhase.SETUP && trayBoard != null) {
-                sb.append("  Orbs:")
-                        .append(trayBoard.remainingOrbs())
-                        .append(" Mirrors:")
-                        .append(trayBoard.remainingMirrors());
+                sb.append("  ").append(remainingLine());
             }
             if (firerHud != null) {
                 Port exit = firerHud.exitPort();
@@ -262,10 +370,7 @@ public final class PvpChromeUi {
                         .append(palette.label(firerHud.colorMask()));
             }
             if (practicePort != null) {
-                sb.append("  Practice ").append(practicePort);
-                if (practiceColorMask != null) {
-                    sb.append(" ").append(palette.label(practiceColorMask.intValue()));
-                }
+                sb.append("  ").append(practiceLabel());
             }
             if (!fireLog.isEmpty()) {
                 ObservedShot last = fireLog.get(fireLog.size() - 1);
@@ -277,10 +382,32 @@ public final class PvpChromeUi {
             String line = sb.toString();
             return line.isEmpty() ? HUD_STATUS_PLACEHOLDER : line;
         }
+
+        /** Remaining Classic inventory for SETUP chrome. Empty outside setup. */
+        public String remainingLine() {
+            if (phase != PvpPresentation.UiPhase.SETUP || trayBoard == null) {
+                return "";
+            }
+            return "Orbs "
+                    + trayBoard.remainingOrbs()
+                    + " left · Mirrors "
+                    + trayBoard.remainingMirrors()
+                    + " left";
+        }
+
+        /** Local Practice copy while a preview beam is showing; empty otherwise. */
+        public String practiceLabel() {
+            if (practicePort == null) {
+                return "";
+            }
+            return PRACTICE_LABEL;
+        }
     }
 
     public static final class ChromeLeaves {
         public final Label status;
+        public final Label remaining;
+        public final Label practice;
         public final HBox actions;
         public final HBox tray;
         public final Button leave;
@@ -295,6 +422,8 @@ public final class PvpChromeUi {
 
         ChromeLeaves(
                 Label status,
+                Label remaining,
+                Label practice,
                 HBox actions,
                 HBox tray,
                 Button leave,
@@ -307,6 +436,8 @@ public final class PvpChromeUi {
                 Button trayForward,
                 Button trayBack) {
             this.status = status;
+            this.remaining = remaining;
+            this.practice = practice;
             this.actions = actions;
             this.tray = tray;
             this.leave = leave;

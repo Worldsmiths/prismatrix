@@ -17,6 +17,10 @@ public final class BoardPlane {
      * screen footprint).
      */
     public static final float PORT_STRIP_FRAC = 28f / 300f;
+    /** Extra world-space slop outside the former port strip so rim Fire stays tappable. */
+    public static final float PORT_SLOP_OUT = 0.35f;
+    /** Inward slop into the rim cell; kept under 0.5 so cell centers stay exact {@link #cellAt}. */
+    public static final float PORT_SLOP_IN = 0.22f;
     private static final float PARALLEL_EPS = 1e-6f;
 
     private BoardPlane() {}
@@ -41,9 +45,9 @@ public final class BoardPlane {
         return boardExtent(gridSize) * 0.5f;
     }
 
-    /** World-space depth of each expanded port strip for the given grid. */
+    /** World-space depth of each expanded port strip for the given grid, including slop. */
     public static float portStripMargin(int gridSize) {
-        return PORT_STRIP_FRAC * boardExtent(gridSize);
+        return PORT_STRIP_FRAC * boardExtent(gridSize) + PORT_SLOP_OUT;
     }
 
     /** World X of the port on the board rim (cell-edge, not strip center). */
@@ -119,16 +123,16 @@ public final class BoardPlane {
         float extent = boardExtent(gridSize);
         float margin = portStripMargin(gridSize);
 
-        if (hitZ >= -margin && hitZ < 0f && hitX >= 0f && hitX < extent) {
+        if (hitZ >= -margin && hitZ < PORT_SLOP_IN && hitX >= 0f && hitX < extent) {
             return Port.of(Port.Side.T, clampIndex((int) (hitX / CELL), gridSize), gridSize);
         }
-        if (hitZ >= extent && hitZ < extent + margin && hitX >= 0f && hitX < extent) {
+        if (hitZ >= extent - PORT_SLOP_IN && hitZ < extent + margin && hitX >= 0f && hitX < extent) {
             return Port.of(Port.Side.B, clampIndex((int) (hitX / CELL), gridSize), gridSize);
         }
-        if (hitX >= -margin && hitX < 0f && hitZ >= 0f && hitZ < extent) {
+        if (hitX >= -margin && hitX < PORT_SLOP_IN && hitZ >= 0f && hitZ < extent) {
             return Port.of(Port.Side.L, clampIndex((int) (hitZ / CELL), gridSize), gridSize);
         }
-        if (hitX >= extent && hitX < extent + margin && hitZ >= 0f && hitZ < extent) {
+        if (hitX >= extent - PORT_SLOP_IN && hitX < extent + margin && hitZ >= 0f && hitZ < extent) {
             return Port.of(Port.Side.R, clampIndex((int) (hitZ / CELL), gridSize), gridSize);
         }
         return null;

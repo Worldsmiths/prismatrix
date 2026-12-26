@@ -35,6 +35,36 @@ class BoardPlaneTest {
     }
 
     @Test
+    void expandedSlopMapsRayBeyondFormerStripToTPort() {
+        float former = BoardPlane.PORT_STRIP_FRAC * BoardPlane.boardExtent(6);
+        Ray ray = downwardOnto(BoardPlane.cellCenterX(2), -(former + 0.2f));
+        assertEquals(Port.of(Port.Side.T, 2, 6), BoardPlane.portAt(ray, 6));
+        assertNull(BoardPlane.cellAt(ray, 6));
+    }
+
+    @Test
+    void inwardSlopMapsRimEdgeHitToPortBeforeCell() {
+        Ray ray = downwardOnto(BoardPlane.cellCenterX(2), 0.1f);
+        assertEquals(Port.of(Port.Side.T, 2, 6), BoardPlane.portAt(ray, 6));
+    }
+
+    @Test
+    void rimCellCenterStaysExactCellAndIsNotStolenByPortSlop() {
+        Ray ray = downwardOnto(BoardPlane.cellCenterX(2), BoardPlane.cellCenterZ(0));
+        assertNull(BoardPlane.portAt(ray, 6));
+        assertEquals(new Cell(2, 0), BoardPlane.cellAt(ray, 6));
+    }
+
+    @Test
+    void expandedSlopMapsRayBeyondFormerStripToBPortOnEightByEight() {
+        float former = BoardPlane.PORT_STRIP_FRAC * BoardPlane.boardExtent(8);
+        float extent = BoardPlane.boardExtent(8);
+        Ray ray = downwardOnto(BoardPlane.cellCenterX(3), extent + former + 0.2f);
+        assertEquals(Port.of(Port.Side.B, 3, 8), BoardPlane.portAt(ray, 8));
+        assertNull(BoardPlane.cellAt(ray, 8));
+    }
+
+    @Test
     void mapsRayHittingTopLeftCellCenterToOpticsYZero() {
         Ray ray = downwardOnto(BoardPlane.cellCenterX(0), BoardPlane.cellCenterZ(0));
         Cell cell = BoardPlane.cellAt(ray, 6);

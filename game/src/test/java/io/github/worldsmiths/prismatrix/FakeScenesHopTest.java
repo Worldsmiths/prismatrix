@@ -14,6 +14,7 @@ import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.prismatrix.menu.MenuHub;
 import io.github.worldsmiths.prismatrix.menu.MatchSettings;
 import io.github.worldsmiths.prismatrix.menu.WorldSelect;
+import io.github.worldsmiths.prismatrix.pvp.PvpChromeUi;
 import io.github.worldsmiths.prismatrix.scenes.SceneNames;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -82,6 +83,8 @@ class FakeScenesHopTest {
         assertFalse(game.menuModeForTest());
 
         pressEscape(input, game);
+        assertEquals(SceneNames.PVP, scenes.current().name);
+        tapPvpConfirmLeave(game, input);
         assertEquals(SceneNames.HUB, scenes.current().name);
 
         assertTrue(
@@ -130,6 +133,16 @@ class FakeScenesHopTest {
         int cx = (int) bounds.centerX();
         int cy = (int) bounds.centerY();
         input.tap(cx, cy);
+        game.update(0.016f);
+        input.beginFrame();
+        input.release();
+        game.update(0.016f);
+    }
+
+    private static void tapPvpConfirmLeave(PrismatrixGame game, FakeInput input) {
+        game.renderOverlay();
+        UiBounds bounds = game.pvpChromeButtonBounds(PvpChromeUi.ID_CONFIRM_LEAVE);
+        input.tap((int) bounds.centerX(), (int) bounds.centerY());
         game.update(0.016f);
         input.beginFrame();
         input.release();

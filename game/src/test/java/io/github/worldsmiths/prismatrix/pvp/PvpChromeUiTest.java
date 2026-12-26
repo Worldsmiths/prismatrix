@@ -298,13 +298,18 @@ class PvpChromeUiTest {
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_READY, 48f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FIRE, 32f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_GUESS, 40f);
-        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_LEAVE, 32f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_LEAVE, 40f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_1, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_3, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FORWARD, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_BACK, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.HUD_STATUS_PLACEHOLDER, 120f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.REMAINING_PLACEHOLDER, 180f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.PRACTICE_LABEL, 160f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_STAY, 40f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_LEAVE_MATCH, 96f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_LEAVE_CONFIRM_COPY, 280f);
     }
 
     private static boolean contains(

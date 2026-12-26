@@ -369,10 +369,8 @@ public final class PrismatrixGame implements WorldsmithsGame {
 
         boolean esc = input.isKeyDown(Key.ESCAPE);
         if (esc && !escapeKeyWasDown) {
-            if (active == PuzzleSceneController.instance()
-                    || active == PvpSceneController.instance()) {
-                hopTo(HubSceneController.instance());
-            } else if (active != HubSceneController.instance()) {
+            if (active != PvpSceneController.instance()
+                    && active != HubSceneController.instance()) {
                 hopTo(HubSceneController.instance());
             }
         }

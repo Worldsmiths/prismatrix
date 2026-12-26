@@ -25,6 +25,8 @@ public final class PvpChromeController {
     private int viewportHeight = 600;
     private Insets viewportInsets = Insets.ZERO;
     private PvpChromeUi.ChromeLeaves leaves;
+    private PvpChromeUi.ConfirmLeaves confirmLeaves;
+    private boolean leaveConfirmOpen;
 
     public PvpChromeController(UiKit kit, Font measureFont) {
         if (kit == null) {
@@ -65,6 +67,7 @@ public final class PvpChromeController {
         } else {
             apply(model);
         }
+        setLeaveConfirmOpen(model.leaveConfirmOpen);
         layoutAnchored();
     }
 
@@ -93,8 +96,11 @@ public final class PvpChromeController {
     /** True when {@code (x, y)} sits on a PvP chrome control, including min-hit expansion. */
     public boolean hitsControl(float x, float y) {
         layoutAnchored();
+        if (leaveConfirmOpen) {
+            return true;
+        }
         for (Button button : buttonsById.values()) {
-            if (!button.visible()) {
+            if (isConfirmButton(button) || !button.visible()) {
                 continue;
             }
             UiBounds bounds = button.bounds();
@@ -109,6 +115,8 @@ public final class PvpChromeController {
     public void clear() {
         buttonsById.clear();
         leaves = null;
+        confirmLeaves = null;
+        leaveConfirmOpen = false;
         kit.clear();
     }
 
@@ -124,6 +132,21 @@ public final class PvpChromeController {
         seedFakeMeasures(model);
         leaves = PvpChromeUi.build(kit, model);
         remember(leaves);
+        confirmLeaves = PvpChromeUi.buildLeaveConfirm(kit);
+        rememberButton(confirmLeaves.stay);
+        rememberButton(confirmLeaves.leave);
+    }
+
+    private void setLeaveConfirmOpen(boolean open) {
+        leaveConfirmOpen = open;
+        if (confirmLeaves != null) {
+            confirmLeaves.modal.visible(open);
+        }
+    }
+
+    private boolean isConfirmButton(Button button) {
+        return confirmLeaves != null
+                && (button == confirmLeaves.stay || button == confirmLeaves.leave);
     }
 
     private void seedFakeMeasures(PvpChromeUi.Model model) {
@@ -157,7 +180,7 @@ public final class PvpChromeController {
     private float chromeBottomY() {
         float max = 0f;
         for (Button button : buttonsById.values()) {
-            if (!button.visible()) {
+            if (!button.visible() || isConfirmButton(button)) {
                 continue;
             }
             UiBounds b = button.bounds();
