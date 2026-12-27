@@ -56,8 +56,8 @@ public final class PvpChromeController {
 
     /**
      * Builds chrome once, then applies {@code model} in place: {@code Label.text}, {@code
-     * Button.enabled}, and {@code UiNode.visible}. Does not {@code kit.clear()} on HUD, phase, or
-     * tray changes.
+     * Button.enabled}, tray letters / icons / selected, and {@code UiNode.visible}. Does not {@code
+     * kit.clear()} on HUD, phase, or tray changes.
      */
     public void sync(PvpChromeUi.Model model) {
         if (model == null) {
@@ -87,11 +87,19 @@ public final class PvpChromeController {
             throw new NullPointerException("leafId");
         }
         layoutAnchored();
+        return button(leafId).bounds();
+    }
+
+    /** Retained chrome Button for the given tap id. */
+    public Button button(String leafId) {
+        if (leafId == null) {
+            throw new NullPointerException("leafId");
+        }
         Button button = buttonsById.get(leafId);
         if (button == null) {
             throw new IllegalArgumentException("unknown pvp chrome id: " + leafId);
         }
-        return button.bounds();
+        return button;
     }
 
     public UiBounds dockBounds(String dockId) {

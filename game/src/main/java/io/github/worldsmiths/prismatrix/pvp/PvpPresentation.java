@@ -252,6 +252,11 @@ public final class PvpPresentation {
         return selectedPort;
     }
 
+    /** Tray piece currently chosen for placement, or {@code null} when none. */
+    public PieceType selectedPiece() {
+        return selected;
+    }
+
     public boolean leaveConfirmOpen() {
         return leaveConfirmOpen;
     }

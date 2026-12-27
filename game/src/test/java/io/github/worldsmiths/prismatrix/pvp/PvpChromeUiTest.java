@@ -5,17 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.worldsmiths.core.DrawMode;
 import io.github.worldsmiths.core.FakeDraw2D;
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
+import io.github.worldsmiths.core.FakeUi;
 import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.prismatrix.PlayMetrics;
 import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.core.ui.FakeUiKit;
+import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiPointers;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
 import io.github.worldsmiths.prismatrix.optics.Cell;
+import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
 import io.github.worldsmiths.prismatrix.optics.PieceType;
 import io.github.worldsmiths.prismatrix.optics.Port;
 import io.github.worldsmiths.prismatrix.puzzle.PlacementBoard;
@@ -260,6 +264,169 @@ class PvpChromeUiTest {
     }
 
     @Test
+    void rybPlacementTrayShowsLettersAndTintedIcons() {
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model =
+                model(PvpPresentation.UiPhase.SETUP, true, false, false, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals("pvp-tray-orb-1", PvpChromeUi.ID_TRAY_ORB_1);
+        assertEquals("pvp-tray-orb-2", PvpChromeUi.ID_TRAY_ORB_2);
+        assertEquals("pvp-tray-orb-3", PvpChromeUi.ID_TRAY_ORB_3);
+        assertEquals("pvp-tray-forward", PvpChromeUi.ID_TRAY_FORWARD);
+        assertEquals("pvp-tray-back", PvpChromeUi.ID_TRAY_BACK);
+        chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_1);
+        chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_2);
+        chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_3);
+        chrome.buttonBounds(PvpChromeUi.ID_TRAY_FORWARD);
+        chrome.buttonBounds(PvpChromeUi.ID_TRAY_BACK);
+
+        assertTrue(containsDrawn(services.ui(), "R"), "RYB tray must show letter R");
+        assertTrue(containsDrawn(services.ui(), "Y"), "RYB tray must show letter Y");
+        assertTrue(containsDrawn(services.ui(), "B"), "RYB tray must show letter B");
+        assertTrue(containsDrawn(services.ui(), "/"), "RYB tray must show forward mirror letter /");
+        assertTrue(containsDrawn(services.ui(), "\\"), "RYB tray must show back mirror letter \\");
+
+        OrbColorPalette palette = OrbColorPalette.defaultPalette();
+        assertTrue(
+                containsTintedTexture(
+                        services.draw2d().commands(),
+                        PrismatrixTheme.ALBEDO_ORB,
+                        palette.channelRgba(0)),
+                "orb-1 icon must blit tex/orb.png tinted red");
+        assertTrue(
+                containsTintedTexture(
+                        services.draw2d().commands(),
+                        PrismatrixTheme.ALBEDO_ORB,
+                        palette.channelRgba(1)),
+                "orb-2 icon must blit tex/orb.png tinted yellow");
+        assertTrue(
+                containsTintedTexture(
+                        services.draw2d().commands(),
+                        PrismatrixTheme.ALBEDO_ORB,
+                        palette.channelRgba(2)),
+                "orb-3 icon must blit tex/orb.png tinted blue");
+        float[] mirrorTint = new float[] {0.353f, 0.820f, 0.541f, 1f};
+        assertTrue(
+                containsTintedTexture(
+                        services.draw2d().commands(), PrismatrixTheme.ALBEDO_MIRROR, mirrorTint),
+                "forward mirror icon must blit tex/mirror.png tinted #5ad18a");
+        assertEquals(
+                2,
+                countTintedTexture(
+                        services.draw2d().commands(), PrismatrixTheme.ALBEDO_MIRROR, mirrorTint),
+                "both mirror slots must blit tex/mirror.png tinted #5ad18a");
+    }
+
+    @Test
+    void rgbPlacementTrayShowsLettersRgb() {
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model =
+                model(
+                        PvpPresentation.UiPhase.SETUP,
+                        true,
+                        false,
+                        false,
+                        true,
+                        OrbColorPalette.redGreenBlue());
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_1);
+        chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_2);
+        chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_3);
+        assertTrue(containsDrawn(services.ui(), "R"), "RGB tray must show letter R");
+        assertTrue(containsDrawn(services.ui(), "G"), "RGB tray must show letter G");
+        assertTrue(containsDrawn(services.ui(), "B"), "RGB tray must show letter B");
+        assertFalse(containsDrawn(services.ui(), "Y"), "RGB tray must not keep RYB letter Y");
+    }
+
+    @Test
+    void traySlotsHaveAccessiblePieceNames() {
+        PvpChromeUi.ChromeLeaves ryb = buildTrayLeaves(OrbColorPalette.redYellowBlue());
+        assertEquals("Red orb", ryb.trayOrb1.accessibleName());
+        assertEquals("Yellow orb", ryb.trayOrb2.accessibleName());
+        assertEquals("Blue orb", ryb.trayOrb3.accessibleName());
+        assertEquals("Forward mirror", ryb.trayForward.accessibleName());
+        assertEquals("Back mirror", ryb.trayBack.accessibleName());
+
+        uiKit.clear();
+        PvpChromeUi.ChromeLeaves rgb = buildTrayLeaves(OrbColorPalette.redGreenBlue());
+        assertEquals("Red orb", rgb.trayOrb1.accessibleName());
+        assertEquals("Green orb", rgb.trayOrb2.accessibleName());
+        assertEquals("Blue orb", rgb.trayOrb3.accessibleName());
+        assertEquals("Forward mirror", rgb.trayForward.accessibleName());
+        assertEquals("Back mirror", rgb.trayBack.accessibleName());
+    }
+
+    @Test
+    void traySlotsKeepFortyEightLogicalPixelHit() {
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model =
+                model(PvpPresentation.UiPhase.SETUP, true, false, false, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertMinHit(chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_1), "orb-1");
+        assertMinHit(chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_2), "orb-2");
+        assertMinHit(chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_3), "orb-3");
+        assertMinHit(chrome.buttonBounds(PvpChromeUi.ID_TRAY_FORWARD), "forward");
+        assertMinHit(chrome.buttonBounds(PvpChromeUi.ID_TRAY_BACK), "back");
+    }
+
+    @Test
+    void tappingYellowOrbPaintsSelectedChromeOnYOnly() {
+        MatchKernel kernel = new MatchKernel(MatchRules.classic(), new Random(3));
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(3));
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model setup = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, setup);
+        chrome.sync(setup);
+        presentation.attachChrome(chrome);
+        chrome.draw(services.draw2d(), font);
+
+        tapLeafAndPoll(presentation, PvpChromeUi.ID_TRAY_ORB_2);
+        PvpChromeUi.Model after = presentation.chromeModel();
+        seedStatusLine(uiKit, after);
+        chrome.sync(after);
+        services.draw2d().clear();
+        services.ui().clear();
+        chrome.draw(services.draw2d(), font);
+
+        assertTrue(
+                chrome.button(PvpChromeUi.ID_TRAY_ORB_2).selected(),
+                "tapped Y must paint selected chrome");
+        assertFalse(chrome.button(PvpChromeUi.ID_TRAY_ORB_1).selected(), "R stays unselected");
+        assertFalse(chrome.button(PvpChromeUi.ID_TRAY_ORB_3).selected(), "B stays unselected");
+        assertFalse(chrome.button(PvpChromeUi.ID_TRAY_FORWARD).selected(), "/ stays unselected");
+        assertFalse(chrome.button(PvpChromeUi.ID_TRAY_BACK).selected(), "\\ stays unselected");
+
+        io.github.worldsmiths.core.ui.Theme theme = PrismatrixTheme.restyle();
+        assertTrue(
+                containsFilledColor(
+                        services.draw2d().commands(),
+                        theme.selectedR,
+                        theme.selectedG,
+                        theme.selectedB,
+                        theme.selectedA),
+                "selected tray slot must paint Theme selected chrome");
+        assertFalse(
+                containsFilledColor(
+                        services.draw2d().commands(),
+                        theme.focusR,
+                        theme.focusG,
+                        theme.focusB,
+                        theme.focusA),
+                "selected chrome must stay distinct from the focus ring fill");
+    }
+
+    @Test
     void setupTrayAndReadySitAtBottomCenterOnPhoneLogicalSize() {
         chrome.setViewport(360, 640);
         PvpChromeUi.Model model =
@@ -365,6 +532,25 @@ class PvpChromeUiTest {
         presentation.pollChromeAndBoard(input, services.viewport());
     }
 
+    private static void assertMinHit(UiBounds bounds, String slot) {
+        assertTrue(
+                bounds.width >= PlayMetrics.MIN_HIT - 0.01f,
+                slot + " tray slot must keep 48 logical-pixel hit width, width=" + bounds.width);
+        assertTrue(
+                bounds.height >= PlayMetrics.MIN_HIT - 0.01f,
+                slot + " tray slot must keep 48 logical-pixel hit height, height=" + bounds.height);
+    }
+
+    private PvpChromeUi.ChromeLeaves buildTrayLeaves(OrbColorPalette palette) {
+        PvpChromeUi.Model model =
+                model(PvpPresentation.UiPhase.SETUP, true, false, false, true, palette);
+        seedStatusLine(uiKit, model);
+        PvpChromeUi.seedFakeMeasures(uiKit, model);
+        uiKit.bindMeasure(font);
+        uiKit.setViewport(360, 640, Insets.ZERO, 1f);
+        return PvpChromeUi.build(uiKit, model);
+    }
+
     private static PvpChromeUi.Model chromeModel(
             PvpPresentation presentation, boolean canReady, boolean canFire, boolean canGuess) {
         return PvpChromeUi.Model.forPresentation(
@@ -385,6 +571,22 @@ class PvpChromeUiTest {
             boolean canFire,
             boolean canGuess,
             boolean showTray) {
+        return model(
+                phase,
+                canReady,
+                canFire,
+                canGuess,
+                showTray,
+                io.github.worldsmiths.prismatrix.optics.OrbColorPalette.defaultPalette());
+    }
+
+    private static PvpChromeUi.Model model(
+            PvpPresentation.UiPhase phase,
+            boolean canReady,
+            boolean canFire,
+            boolean canGuess,
+            boolean showTray,
+            OrbColorPalette palette) {
         return new PvpChromeUi.Model(
                 phase,
                 null,
@@ -397,7 +599,7 @@ class PvpChromeUiTest {
                 canFire,
                 canGuess,
                 showTray,
-                io.github.worldsmiths.prismatrix.optics.OrbColorPalette.defaultPalette());
+                palette);
     }
 
     private static MatchKernel playingHumanFirst() {
@@ -480,6 +682,7 @@ class PvpChromeUiTest {
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_CONTINUE, 64f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_1, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2_RGB, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_3, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FORWARD, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_BACK, 16f);
@@ -499,6 +702,66 @@ class PvpChromeUiTest {
             }
         }
         return false;
+    }
+
+    private static boolean containsFilledColor(
+            List<FakeDraw2D.Command> commands, float r, float g, float b, float a) {
+        DrawMode mode = null;
+        float cr = Float.NaN;
+        float cg = Float.NaN;
+        float cb = Float.NaN;
+        float ca = Float.NaN;
+        for (FakeDraw2D.Command command : commands) {
+            if (command.kind == FakeDraw2D.Command.Kind.COLOR) {
+                cr = command.r;
+                cg = command.g;
+                cb = command.b;
+                ca = command.alpha;
+            } else if (command.kind == FakeDraw2D.Command.Kind.BEGIN) {
+                mode = command.mode;
+            } else if (command.kind == FakeDraw2D.Command.Kind.END) {
+                mode = null;
+            } else if (command.kind == FakeDraw2D.Command.Kind.RECT
+                    && mode == DrawMode.FILLED
+                    && Math.abs(cr - r) < 0.02f
+                    && Math.abs(cg - g) < 0.02f
+                    && Math.abs(cb - b) < 0.02f
+                    && Math.abs(ca - a) < 0.02f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsDrawn(FakeUi ui, String text) {
+        for (FakeUi.Command command : ui.commands()) {
+            if (command.kind == FakeUi.Command.Kind.DRAW_STRING && text.equals(command.text)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsTintedTexture(
+            List<FakeDraw2D.Command> commands, String path, float[] rgba) {
+        return countTintedTexture(commands, path, rgba) > 0;
+    }
+
+    private static int countTintedTexture(
+            List<FakeDraw2D.Command> commands, String path, float[] rgba) {
+        int count = 0;
+        for (FakeDraw2D.Command command : commands) {
+            if ((command.kind == FakeDraw2D.Command.Kind.TEXTURED_RECT
+                            || command.kind == FakeDraw2D.Command.Kind.TEXTURED_REGION)
+                    && path.equals(command.path)
+                    && Math.abs(command.r - rgba[0]) < 0.02f
+                    && Math.abs(command.g - rgba[1]) < 0.02f
+                    && Math.abs(command.b - rgba[2]) < 0.02f
+                    && Math.abs(command.alpha - rgba[3]) < 0.02f) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static boolean containsTexturedRegion(List<FakeDraw2D.Command> commands, String path) {

@@ -13,6 +13,7 @@ import io.github.worldsmiths.core.ui.UiKit;
 import io.github.worldsmiths.core.ui.VBox;
 import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
+import io.github.worldsmiths.prismatrix.optics.PieceType;
 import io.github.worldsmiths.prismatrix.optics.Port;
 import io.github.worldsmiths.prismatrix.puzzle.PlacementBoard;
 import java.util.ArrayList;
@@ -90,11 +91,22 @@ public final class PvpChromeUi {
     public static final String LABEL_PHASE_AI = "Opponent playing";
     public static final String LABEL_PHASE_AI_GUESS = "Opponent Guess";
     public static final String LABEL_PHASE_ENDED = "Match over";
-    public static final String LABEL_ORB_1 = "1";
-    public static final String LABEL_ORB_2 = "2";
-    public static final String LABEL_ORB_3 = "3";
+    public static final String LABEL_ORB_1 = "R";
+    public static final String LABEL_ORB_2 = "Y";
+    public static final String LABEL_ORB_3 = "B";
+    public static final String LABEL_ORB_2_RGB = "G";
     public static final String LABEL_FORWARD = "/";
     public static final String LABEL_BACK = "\\";
+    public static final String NAME_ORB_RED = "Red orb";
+    public static final String NAME_ORB_YELLOW = "Yellow orb";
+    public static final String NAME_ORB_BLUE = "Blue orb";
+    public static final String NAME_ORB_GREEN = "Green orb";
+    public static final String NAME_FORWARD = "Forward mirror";
+    public static final String NAME_BACK = "Back mirror";
+    public static final float MIRROR_TINT_R = 90f / 255f;
+    public static final float MIRROR_TINT_G = 209f / 255f;
+    public static final float MIRROR_TINT_B = 138f / 255f;
+    public static final float MIRROR_TINT_A = 1f;
     /** Seeded in Fake tests; production HUD uses {@link Model#statusLine()}. */
     public static final String HUD_STATUS_PLACEHOLDER = "PvP status";
     public static final String PRACTICE_LABEL = "Practice — local preview";
@@ -125,6 +137,7 @@ public final class PvpChromeUi {
         seedHudText(kit, model.resultReason());
         seedMeasureOnce(kit, LABEL_ORB_1, 16f);
         seedMeasureOnce(kit, LABEL_ORB_2, 16f);
+        seedMeasureOnce(kit, LABEL_ORB_2_RGB, 16f);
         seedMeasureOnce(kit, LABEL_ORB_3, 16f);
         seedMeasureOnce(kit, LABEL_FORWARD, 16f);
         seedMeasureOnce(kit, LABEL_BACK, 16f);
@@ -231,6 +244,7 @@ public final class PvpChromeUi {
         tray.add(forward);
         Button back = kit.button(ID_TRAY_BACK, LABEL_BACK);
         tray.add(back);
+        applyTrayIdentity(orb1, orb2, orb3, forward, back, model);
         kit.focusScope().add(orb1);
         kit.focusScope().add(orb2);
         kit.focusScope().add(orb3);
@@ -449,11 +463,78 @@ public final class PvpChromeUi {
         leaves.trayOrb3.visible(model.showTray);
         leaves.trayForward.visible(model.showTray);
         leaves.trayBack.visible(model.showTray);
+        applyTrayIdentity(
+                leaves.trayOrb1,
+                leaves.trayOrb2,
+                leaves.trayOrb3,
+                leaves.trayForward,
+                leaves.trayBack,
+                model);
         boolean ended = model.phase == PvpPresentation.UiPhase.ENDED;
         leaves.leave.visible(!ended);
         if (ended) {
             leaves.actions.visible(false);
         }
+    }
+
+    static String orbLabel(OrbColorPalette palette, int channel) {
+        if (channel == 1 && palette != null && palette.id() == OrbColorPalette.Id.RED_GREEN_BLUE) {
+            return LABEL_ORB_2_RGB;
+        }
+        if (channel == 0) {
+            return LABEL_ORB_1;
+        }
+        if (channel == 1) {
+            return LABEL_ORB_2;
+        }
+        return LABEL_ORB_3;
+    }
+
+    static String orbAccessibleName(OrbColorPalette palette, int channel) {
+        if (channel == 1 && palette != null && palette.id() == OrbColorPalette.Id.RED_GREEN_BLUE) {
+            return NAME_ORB_GREEN;
+        }
+        if (channel == 0) {
+            return NAME_ORB_RED;
+        }
+        if (channel == 1) {
+            return NAME_ORB_YELLOW;
+        }
+        return NAME_ORB_BLUE;
+    }
+
+    private static void applyTrayIdentity(
+            Button orb1,
+            Button orb2,
+            Button orb3,
+            Button forward,
+            Button back,
+            Model model) {
+        OrbColorPalette palette = model.palette;
+        paintOrb(orb1, palette, 0);
+        paintOrb(orb2, palette, 1);
+        paintOrb(orb3, palette, 2);
+        paintMirror(forward, NAME_FORWARD);
+        paintMirror(back, NAME_BACK);
+        orb1.selected(model.traySelected == PieceType.ORB_1);
+        orb2.selected(model.traySelected == PieceType.ORB_2);
+        orb3.selected(model.traySelected == PieceType.ORB_3);
+        forward.selected(model.traySelected == PieceType.FORWARD);
+        back.selected(model.traySelected == PieceType.BACK);
+    }
+
+    private static void paintOrb(Button button, OrbColorPalette palette, int channel) {
+        button.label(orbLabel(palette, channel));
+        button.accessibleName(orbAccessibleName(palette, channel));
+        button.icon(PrismatrixTheme.ALBEDO_ORB);
+        float[] rgba = palette.channelRgba(channel);
+        button.iconTint(rgba[0], rgba[1], rgba[2], rgba[3]);
+    }
+
+    private static void paintMirror(Button button, String accessibleName) {
+        button.accessibleName(accessibleName);
+        button.icon(PrismatrixTheme.ALBEDO_MIRROR);
+        button.iconTint(MIRROR_TINT_R, MIRROR_TINT_G, MIRROR_TINT_B, MIRROR_TINT_A);
     }
 
     /** View-model for one chrome rebuild (phase, verbs, HUD readout). */
@@ -479,6 +560,7 @@ public final class PvpChromeUi {
         public final String clockLine;
         public final SeatId winner;
         public final EndReason endReason;
+        public final PieceType traySelected;
 
         public Model(
                 PvpPresentation.UiPhase phase,
@@ -655,6 +737,7 @@ public final class PvpChromeUi {
             this.clockLine = "";
             this.winner = null;
             this.endReason = null;
+            this.traySelected = null;
         }
 
         public Model(
@@ -698,6 +781,7 @@ public final class PvpChromeUi {
             this.clockLine = clockLine == null ? "" : clockLine;
             this.winner = null;
             this.endReason = null;
+            this.traySelected = null;
         }
 
         public Model(
@@ -722,6 +806,54 @@ public final class PvpChromeUi {
                 String clockLine,
                 SeatId winner,
                 EndReason endReason) {
+            this(
+                    phase,
+                    trayBoard,
+                    firerHud,
+                    fireLog,
+                    practicePort,
+                    practiceColorMask,
+                    inputLocked,
+                    canReady,
+                    canFire,
+                    canGuess,
+                    showTray,
+                    palette,
+                    leaveConfirmOpen,
+                    firstSeat,
+                    humanSeat,
+                    guessMiss,
+                    historyMode,
+                    guessesLeft,
+                    clockLine,
+                    winner,
+                    endReason,
+                    null);
+        }
+
+        public Model(
+                PvpPresentation.UiPhase phase,
+                PlacementBoard trayBoard,
+                FireObservation firerHud,
+                List<ObservedShot> fireLog,
+                Port practicePort,
+                Integer practiceColorMask,
+                boolean inputLocked,
+                boolean canReady,
+                boolean canFire,
+                boolean canGuess,
+                boolean showTray,
+                OrbColorPalette palette,
+                boolean leaveConfirmOpen,
+                SeatId firstSeat,
+                SeatId humanSeat,
+                boolean guessMiss,
+                HistoryMode historyMode,
+                Integer guessesLeft,
+                String clockLine,
+                SeatId winner,
+                EndReason endReason,
+                PieceType traySelected) {
             this.phase = phase;
             this.trayBoard = trayBoard;
             this.firerHud = firerHud;
@@ -743,6 +875,7 @@ public final class PvpChromeUi {
             this.clockLine = clockLine == null ? "" : clockLine;
             this.winner = winner;
             this.endReason = endReason;
+            this.traySelected = traySelected;
         }
 
         public static Model forPresentation(
@@ -790,7 +923,8 @@ public final class PvpChromeUi {
                     presentation.guessesLeft(),
                     clockLineFor(presentation),
                     presentation.winner(),
-                    presentation.endReason());
+                    presentation.endReason(),
+                    presentation.selectedPiece());
         }
 
         static String clockLineFor(PvpPresentation presentation) {

@@ -1862,6 +1862,7 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_LEAVE, 40f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_1, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2, 16f);
+        uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_2_RGB, 16f);
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_ORB_3, 16f);
         // Shared tray glyphs "/" and "\" (puzzle + PvP).
         uiKit.seedMeasureAdvance(PvpChromeUi.LABEL_FORWARD, 16f);

@@ -1,10 +1,8 @@
 package io.github.worldsmiths.prismatrix;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.worldsmiths.prismatrix.pvp.PvpChromeUi;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,7 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import org.junit.jupiter.api.Test;
 
-/** AC1 / V1: CI checks out engine 288e561; pin commit keeps today's tray labels. */
+/** AC1 / V1: CI checks out engine 288e561 before chrome consume. */
 class CiEnginePinContractTest {
 
     private static final String CONSUME_PIN =
@@ -35,10 +33,14 @@ class CiEnginePinContractTest {
     }
 
     @Test
-    void pinCommitKeepsTodaysTrayOrbLabel() {
-        assertEquals(
-                "1",
-                PvpChromeUi.LABEL_ORB_1,
-                "pin commit keeps LABEL_ORB_1 = \"1\" until consume");
+    void pinCommitKeepsTodaysTrayOrbLabel() throws IOException {
+        Path workflow = Paths.get("..", ".github/workflows/ci.yml").toAbsolutePath().normalize();
+        String yaml = new String(Files.readAllBytes(workflow), StandardCharsets.UTF_8);
+        assertTrue(
+                yaml.contains("WORLDSMITHS_ENGINE_REF: " + CONSUME_PIN),
+                "CI must keep pin " + CONSUME_PIN + " after tray consume");
+        assertFalse(
+                yaml.contains(PREVIOUS_PIN),
+                "CI must not still pin " + PREVIOUS_PIN);
     }
 }
