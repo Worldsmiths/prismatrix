@@ -9,6 +9,8 @@ import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.Insets;
+import io.github.worldsmiths.core.ui.RadioGroup;
+import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.prismatrix.optics.OrbColorPalette;
@@ -17,6 +19,40 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class MatchSettingsTest {
+
+    @Test
+    void restyleAuthorsGhostChipCaptionBannerAndPractice() {
+        Theme theme = PrismatrixTheme.restyle();
+
+        assertTrue(theme.buttonVariation("ghost") != null, "restyle must author Button ghost");
+        assertTrue(theme.radioVariation("chip") != null, "restyle must author Radio chip");
+        assertTrue(theme.labelVariation("caption") != null, "restyle must author Label caption");
+        assertTrue(theme.labelVariation("banner") != null, "restyle must author Label banner");
+        assertTrue(theme.labelVariation("practice") != null, "restyle must author Label practice");
+    }
+
+    @Test
+    void exclusiveRadioGroupsWrapHorizontallyOn360() {
+        FakeUiKit kit = new FakeUiKit();
+        seedMeasures(kit);
+        kit.setViewport(360, 640, Insets.ZERO, 1f);
+
+        MatchSettings.MatchLeaves leaves = MatchSettings.build(kit, MatchDraft.defaults());
+        kit.layout();
+
+        assertWraps(leaves.tier);
+        assertWraps(leaves.palette);
+        assertWraps(leaves.grid);
+        assertWraps(leaves.win);
+        assertWraps(leaves.guesses);
+        assertWraps(leaves.setup);
+        assertWraps(leaves.matchClock);
+        assertWraps(leaves.history);
+        assertEquals(leaves.novice.bounds().y, leaves.tactician.bounds().y, 0.01f);
+        assertTrue(
+                leaves.tactician.bounds().x > leaves.novice.bounds().x,
+                "Tactician chip sits beside Novice");
+    }
 
     @Test
     void buildShowsEveryExclusiveChoiceWithClassicDefaults() {
@@ -84,6 +120,22 @@ class MatchSettingsTest {
     }
 
     @Test
+    void selectedChipStaysEnabledAndLabeled() {
+        FakeUiKit kit = new FakeUiKit();
+        seedMeasures(kit);
+
+        MatchSettings.MatchLeaves leaves =
+                MatchSettings.build(kit, OrbColorPalette.Id.RED_GREEN_BLUE, true);
+
+        assertTrue(leaves.tactician.enabled());
+        assertTrue(leaves.tactician.selected());
+        assertEquals(MatchSettings.LABEL_TACTICIAN, leaves.tactician.label());
+        assertTrue(leaves.rgb.enabled());
+        assertTrue(leaves.rgb.selected());
+        assertEquals("RGB (hard)", leaves.rgb.label());
+    }
+
+    @Test
     void buildExposesBackSoPhoneCanLeaveWithoutEscape() {
         FakeUiKit kit = new FakeUiKit();
         seedMeasures(kit);
@@ -146,10 +198,77 @@ class MatchSettingsTest {
         assertTrue(back.width > 0f && back.height > 0f, "Back must layout");
         assertTrue(start.y >= 0f && start.y + start.height <= 640f, "Start stays on-screen");
         assertTrue(back.y >= 0f && back.y + back.height <= 640f, "Back stays on-screen");
-        assertTrue(
-                leaves.historyBlind.bounds().y > 640f
-                        || leaves.setup30.bounds().y > start.y,
-                "clocks or later rows sit below the fold while Start stays pinned");
+        assertTrue(start.y > 320f, "Start stays pinned in the bottom dock");
+        assertTrue(back.y > start.y, "Back stays pinned below Start");
+    }
+
+    @Test
+    void exclusiveRadiosUseChipVariation() {
+        FakeUiKit kit = new FakeUiKit();
+        seedMeasures(kit);
+
+        MatchSettings.MatchLeaves leaves = MatchSettings.build(kit, MatchDraft.defaults());
+
+        assertEquals("chip", leaves.novice.variation());
+        assertEquals("chip", leaves.tactician.variation());
+        assertEquals("chip", leaves.ryb.variation());
+        assertEquals("chip", leaves.rgb.variation());
+        assertEquals("chip", leaves.grid8.variation());
+        assertEquals("chip", leaves.grid6.variation());
+        assertEquals("chip", leaves.orbsOnly.variation());
+        assertEquals("chip", leaves.orbsAndMirrors.variation());
+        assertEquals("chip", leaves.guessesUnlimited.variation());
+        assertEquals("chip", leaves.guesses3.variation());
+        assertEquals("chip", leaves.guesses5.variation());
+        assertEquals("chip", leaves.setupOff.variation());
+        assertEquals("chip", leaves.setup30.variation());
+        assertEquals("chip", leaves.matchOff.variation());
+        assertEquals("chip", leaves.match3Min.variation());
+        assertEquals("chip", leaves.historyFull.variation());
+        assertEquals("chip", leaves.historyLast3.variation());
+        assertEquals("chip", leaves.historyBlind.variation());
+    }
+
+    @Test
+    void captionsUseCaptionVariation() {
+        FakeUiKit kit = new FakeUiKit();
+        seedMeasures(kit);
+
+        MatchSettings.MatchLeaves leaves = MatchSettings.build(kit, MatchDraft.defaults());
+
+        assertEquals("caption", leaves.capOpponent.variation());
+        assertEquals("caption", leaves.capPalette.variation());
+        assertEquals("caption", leaves.capBoard.variation());
+        assertEquals("caption", leaves.capWin.variation());
+        assertEquals("caption", leaves.capGuesses.variation());
+        assertEquals("caption", leaves.capSetup.variation());
+        assertEquals("caption", leaves.capMatch.variation());
+        assertEquals("caption", leaves.capHistory.variation());
+    }
+
+    @Test
+    void rgbChoiceReadsRgbHardAndRybStaysRyb() {
+        FakeUiKit kit = new FakeUiKit();
+        seedMeasures(kit);
+
+        MatchSettings.MatchLeaves leaves = MatchSettings.build(kit, MatchDraft.defaults());
+
+        assertEquals("RGB (hard)", MatchSettings.LABEL_RGB);
+        assertEquals("RGB (hard)", leaves.rgb.label());
+        assertEquals("RYB", MatchSettings.LABEL_RYB);
+        assertEquals("RYB", leaves.ryb.label());
+    }
+
+    @Test
+    void backUsesGhostVariation() {
+        FakeUiKit kit = new FakeUiKit();
+        seedMeasures(kit);
+
+        MatchSettings.MatchLeaves leaves = MatchSettings.build(kit, MatchDraft.defaults());
+
+        assertEquals("ghost", leaves.back.variation());
+        assertTrue(leaves.back.enabled());
+        assertEquals(MatchSettings.LABEL_BACK, leaves.back.label());
     }
 
     @Test
@@ -191,13 +310,18 @@ class MatchSettingsTest {
         assertEquals(MatchSettings.ID_TACTICIAN, leaves.tier.selectedId());
     }
 
+    private static void assertWraps(RadioGroup group) {
+        assertEquals(RadioGroup.Orientation.HORIZONTAL, group.orientation());
+        assertTrue(group.wrap(), group.toString() + " must wrap");
+    }
+
     private static void seedMeasures(FakeUiKit kit) {
         kit.seedMeasureAdvance(MatchSettings.TITLE_TEXT, 112f);
         kit.seedMeasureAdvance(MatchSettings.LABEL_START, 40f);
         kit.seedMeasureAdvance(MatchSettings.LABEL_NOVICE, 48f);
         kit.seedMeasureAdvance(MatchSettings.LABEL_TACTICIAN, 72f);
         kit.seedMeasureAdvance(MatchSettings.LABEL_RYB, 32f);
-        kit.seedMeasureAdvance(MatchSettings.LABEL_RGB, 32f);
+        kit.seedMeasureAdvance(MatchSettings.LABEL_RGB, 80f);
         kit.seedMeasureAdvance(MatchSettings.LABEL_GRID_8, 32f);
         kit.seedMeasureAdvance(MatchSettings.LABEL_GRID_6, 32f);
         kit.seedMeasureAdvance(MatchSettings.LABEL_ORBS_ONLY, 72f);

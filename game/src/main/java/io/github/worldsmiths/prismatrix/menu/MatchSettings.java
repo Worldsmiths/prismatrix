@@ -2,6 +2,7 @@ package io.github.worldsmiths.prismatrix.menu;
 
 import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.Dock;
+import io.github.worldsmiths.core.ui.Label;
 import io.github.worldsmiths.core.ui.Panel;
 import io.github.worldsmiths.core.ui.Radio;
 import io.github.worldsmiths.core.ui.RadioGroup;
@@ -64,7 +65,7 @@ public final class MatchSettings {
     public static final String LABEL_NOVICE = "Novice";
     public static final String LABEL_TACTICIAN = "Tactician";
     public static final String LABEL_RYB = "RYB";
-    public static final String LABEL_RGB = "RGB";
+    public static final String LABEL_RGB = "RGB (hard)";
     public static final String LABEL_GRID_8 = "8×8";
     public static final String LABEL_GRID_6 = "6×6";
     public static final String LABEL_ORBS_ONLY = "Orbs Only";
@@ -127,49 +128,57 @@ public final class MatchSettings {
         scroll.add(menu);
         VBox sticky = kit.vbox(ID_STICKY);
         Button start = kit.button(ID_START, LABEL_START);
-        RadioGroup tier = kit.radioGroup(ID_TIER);
+        RadioGroup tier = wrapGroup(kit.radioGroup(ID_TIER));
         Radio novice = addRadio(kit, tier, ID_NOVICE, LABEL_NOVICE);
         Radio tactician = addRadio(kit, tier, ID_TACTICIAN, LABEL_TACTICIAN);
-        RadioGroup palette = kit.radioGroup(ID_PALETTE);
+        RadioGroup palette = wrapGroup(kit.radioGroup(ID_PALETTE));
         Radio ryb = addRadio(kit, palette, ID_RYB, LABEL_RYB);
         Radio rgb = addRadio(kit, palette, ID_RGB, LABEL_RGB);
-        RadioGroup grid = kit.radioGroup(ID_GRID);
+        RadioGroup grid = wrapGroup(kit.radioGroup(ID_GRID));
         Radio grid8 = addRadio(kit, grid, ID_GRID_8, LABEL_GRID_8);
         Radio grid6 = addRadio(kit, grid, ID_GRID_6, LABEL_GRID_6);
-        RadioGroup win = kit.radioGroup(ID_WIN);
+        RadioGroup win = wrapGroup(kit.radioGroup(ID_WIN));
         Radio orbsOnly = addRadio(kit, win, ID_ORBS_ONLY, LABEL_ORBS_ONLY);
         Radio orbsAndMirrors = addRadio(kit, win, ID_ORBS_AND_MIRRORS, LABEL_ORBS_AND_MIRRORS);
-        RadioGroup guesses = kit.radioGroup(ID_GUESSES);
+        RadioGroup guesses = wrapGroup(kit.radioGroup(ID_GUESSES));
         Radio guessesUnlimited = addRadio(kit, guesses, ID_GUESSES_UNLIMITED, LABEL_UNLIMITED);
         Radio guesses3 = addRadio(kit, guesses, ID_GUESSES_3, LABEL_GUESSES_3);
         Radio guesses5 = addRadio(kit, guesses, ID_GUESSES_5, LABEL_GUESSES_5);
-        RadioGroup setup = kit.radioGroup(ID_SETUP);
+        RadioGroup setup = wrapGroup(kit.radioGroup(ID_SETUP));
         Radio setupOff = addRadio(kit, setup, ID_SETUP_OFF, LABEL_OFF);
         Radio setup30 = addRadio(kit, setup, ID_SETUP_30, LABEL_SETUP_30);
-        RadioGroup matchClock = kit.radioGroup(ID_MATCH_CLOCK);
+        RadioGroup matchClock = wrapGroup(kit.radioGroup(ID_MATCH_CLOCK));
         Radio matchOff = addRadio(kit, matchClock, ID_MATCH_OFF, LABEL_OFF);
         Radio match3Min = addRadio(kit, matchClock, ID_MATCH_3_MIN, LABEL_MATCH_3_MIN);
-        RadioGroup history = kit.radioGroup(ID_HISTORY);
+        RadioGroup history = wrapGroup(kit.radioGroup(ID_HISTORY));
         Radio historyFull = addRadio(kit, history, ID_HISTORY_FULL, LABEL_FULL);
         Radio historyLast3 = addRadio(kit, history, ID_HISTORY_LAST_3, LABEL_LAST_3);
         Radio historyBlind = addRadio(kit, history, ID_HISTORY_BLIND, LABEL_BLIND);
-        Button back = kit.button(ID_BACK, LABEL_BACK);
+        Button back = kit.button(ID_BACK, LABEL_BACK).variation("ghost");
         applyDraft(tier, palette, grid, win, guesses, setup, matchClock, history, draft);
-        menu.add(kit.label(ID_CAP_OPPONENT, CAP_OPPONENT));
+        Label capOpponent = kit.label(ID_CAP_OPPONENT, CAP_OPPONENT).variation("caption");
+        Label capPalette = kit.label(ID_CAP_PALETTE, CAP_PALETTE).variation("caption");
+        Label capBoard = kit.label(ID_CAP_BOARD, CAP_BOARD).variation("caption");
+        Label capWin = kit.label(ID_CAP_WIN, CAP_WIN).variation("caption");
+        Label capGuesses = kit.label(ID_CAP_GUESSES, CAP_GUESSES).variation("caption");
+        Label capSetup = kit.label(ID_CAP_SETUP, CAP_SETUP).variation("caption");
+        Label capMatch = kit.label(ID_CAP_MATCH, CAP_MATCH).variation("caption");
+        Label capHistory = kit.label(ID_CAP_HISTORY, CAP_HISTORY).variation("caption");
+        menu.add(capOpponent);
         menu.add(tier);
-        menu.add(kit.label(ID_CAP_PALETTE, CAP_PALETTE));
+        menu.add(capPalette);
         menu.add(palette);
-        menu.add(kit.label(ID_CAP_BOARD, CAP_BOARD));
+        menu.add(capBoard);
         menu.add(grid);
-        menu.add(kit.label(ID_CAP_WIN, CAP_WIN));
+        menu.add(capWin);
         menu.add(win);
-        menu.add(kit.label(ID_CAP_GUESSES, CAP_GUESSES));
+        menu.add(capGuesses);
         menu.add(guesses);
-        menu.add(kit.label(ID_CAP_SETUP, CAP_SETUP));
+        menu.add(capSetup);
         menu.add(setup);
-        menu.add(kit.label(ID_CAP_MATCH, CAP_MATCH));
+        menu.add(capMatch);
         menu.add(matchClock);
-        menu.add(kit.label(ID_CAP_HISTORY, CAP_HISTORY));
+        menu.add(capHistory);
         menu.add(history);
         sticky.add(start);
         sticky.add(back);
@@ -222,7 +231,15 @@ public final class MatchSettings {
                 guesses,
                 setup,
                 matchClock,
-                history);
+                history,
+                capOpponent,
+                capPalette,
+                capBoard,
+                capWin,
+                capGuesses,
+                capSetup,
+                capMatch,
+                capHistory);
     }
 
     public static void applyExclusiveTier(RadioGroup tier, boolean draftTactician) {
@@ -290,8 +307,13 @@ public final class MatchSettings {
         return seconds != null && seconds.intValue() > 0;
     }
 
+    private static RadioGroup wrapGroup(RadioGroup group) {
+        group.orientation(RadioGroup.Orientation.HORIZONTAL).wrap(true);
+        return group;
+    }
+
     private static Radio addRadio(UiKit kit, RadioGroup group, String id, String label) {
-        Radio radio = kit.radio(id, label);
+        Radio radio = kit.radio(id, label).variation("chip");
         group.add(radio);
         return radio;
     }
@@ -326,6 +348,14 @@ public final class MatchSettings {
         public final RadioGroup setup;
         public final RadioGroup matchClock;
         public final RadioGroup history;
+        public final Label capOpponent;
+        public final Label capPalette;
+        public final Label capBoard;
+        public final Label capWin;
+        public final Label capGuesses;
+        public final Label capSetup;
+        public final Label capMatch;
+        public final Label capHistory;
 
         MatchLeaves(
                 Button start,
@@ -355,7 +385,15 @@ public final class MatchSettings {
                 RadioGroup guesses,
                 RadioGroup setup,
                 RadioGroup matchClock,
-                RadioGroup history) {
+                RadioGroup history,
+                Label capOpponent,
+                Label capPalette,
+                Label capBoard,
+                Label capWin,
+                Label capGuesses,
+                Label capSetup,
+                Label capMatch,
+                Label capHistory) {
             this.start = start;
             this.novice = novice;
             this.tactician = tactician;
@@ -384,6 +422,14 @@ public final class MatchSettings {
             this.setup = setup;
             this.matchClock = matchClock;
             this.history = history;
+            this.capOpponent = capOpponent;
+            this.capPalette = capPalette;
+            this.capBoard = capBoard;
+            this.capWin = capWin;
+            this.capGuesses = capGuesses;
+            this.capSetup = capSetup;
+            this.capMatch = capMatch;
+            this.capHistory = capHistory;
         }
     }
 }

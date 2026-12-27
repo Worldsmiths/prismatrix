@@ -1833,7 +1833,7 @@ class PrismatrixGameTest {
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_NOVICE, 48f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_TACTICIAN, 72f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_RYB, 32f);
-        uiKit.seedMeasureAdvance(MatchSettings.LABEL_RGB, 32f);
+        uiKit.seedMeasureAdvance(MatchSettings.LABEL_RGB, 80f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_GRID_8, 32f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_GRID_6, 32f);
         uiKit.seedMeasureAdvance(MatchSettings.LABEL_ORBS_ONLY, 72f);
