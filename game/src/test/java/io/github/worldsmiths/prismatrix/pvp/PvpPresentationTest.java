@@ -157,6 +157,56 @@ class PvpPresentationTest {
     }
 
     @Test
+    void selectedPortReadsActiveWithGoldEmissiveOnThe38DegreeBoard() {
+        FakeEngineServices services = fakeServices();
+        FakeD3 d3 = services.d3();
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), d3, new Random(1));
+
+        presentation.update(services.input(), 800, 600, services.viewport());
+        presentation.practicePort(entry);
+        assertTrue(entry.equals(presentation.selectedPort()));
+
+        d3.clear();
+        presentation.render(services.draw2d(), null, 800, 600);
+
+        FakeD3.Command selectedPad = findSelectedTopPortPad(d3.commands(), entry);
+        assertNotNull(selectedPad, "selected port pad must keep the scale highlight");
+        assertTrue(
+                Math.abs(selectedPad.scaleY - 1.8f) < 1e-4f,
+                "selected port scaleY must stay 1.8, got " + selectedPad.scaleY);
+        assertTrue(
+                Math.abs(selectedPad.scaleX - 1.1f) < 1e-4f
+                        && Math.abs(selectedPad.scaleZ - 1.1f) < 1e-4f,
+                "selected port scaleXZ must stay 1.1, got "
+                        + selectedPad.scaleX
+                        + ","
+                        + selectedPad.scaleZ);
+
+        FakeD3.Command emissive = findSetEmissive(d3.commands(), selectedPad.i0);
+        assertNotNull(emissive, "selected port must read active via setEmissive");
+        assertTrue(
+                isReadableGold(emissive.r, emissive.g, emissive.b, emissive.alpha),
+                "selected port emissive must be readable gold, got "
+                        + emissive.r
+                        + ","
+                        + emissive.g
+                        + ","
+                        + emissive.b
+                        + ","
+                        + emissive.alpha);
+
+        assertTrue(
+                boardPitchDegrees(d3.commands()) > 37.5f
+                        && boardPitchDegrees(d3.commands()) < 38.5f,
+                "board pitch must stay 38 degrees, got "
+                        + boardPitchDegrees(d3.commands()));
+    }
+
+    @Test
     void fullHistoryListsEveryOwnShotWithColorAndHidesOpponentLog() {
         FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
@@ -923,5 +973,45 @@ class PvpPresentationTest {
             }
         }
         return null;
+    }
+
+    private static FakeD3.Command findSelectedTopPortPad(
+            List<FakeD3.Command> commands, Port port) {
+        float x = BoardPlane.cellCenterX(port.index());
+        for (FakeD3.Command command : commands) {
+            if (command.kind == FakeD3.Command.Kind.INSTANCE_TRS
+                    && Math.abs(command.x - x) < 1e-3f
+                    && command.z < 0f
+                    && Math.abs(command.scaleY - 1.8f) < 1e-4f) {
+                return command;
+            }
+        }
+        return null;
+    }
+
+    private static FakeD3.Command findSetEmissive(List<FakeD3.Command> commands, int instanceId) {
+        for (FakeD3.Command command : commands) {
+            if (command.kind == FakeD3.Command.Kind.SET_EMISSIVE && command.i0 == instanceId) {
+                return command;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isReadableGold(float r, float g, float b, float a) {
+        return r >= 0.85f && g >= 0.55f && g <= 0.90f && b <= 0.35f && Math.abs(a - 1f) < 1e-4f;
+    }
+
+    private static float boardPitchDegrees(List<FakeD3.Command> commands) {
+        FakeD3.Command last = null;
+        for (FakeD3.Command command : commands) {
+            if (command.kind == FakeD3.Command.Kind.CAMERA_POSITION) {
+                last = command;
+            }
+        }
+        if (last == null) {
+            return Float.NaN;
+        }
+        return (float) Math.toDegrees(Math.atan2(last.z - BoardPlane.boardCenterZ(8), last.y));
     }
 }

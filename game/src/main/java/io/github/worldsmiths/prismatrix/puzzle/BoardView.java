@@ -58,6 +58,11 @@ public final class BoardView {
     private static final float PORT_PAD_H = 0.06f;
     private static final float PORT_PAD_W = 0.72f;
     private static final float PORT_PAD_D = 0.28f;
+    /** Readable gold read on the current selected / practice pad. Matches Theme focus gold. */
+    private static final float SELECTED_PORT_EMISSIVE_R = 1f;
+    private static final float SELECTED_PORT_EMISSIVE_G = 0.78f;
+    private static final float SELECTED_PORT_EMISSIVE_B = 0.22f;
+    private static final float SELECTED_PORT_EMISSIVE_A = 1f;
     /** FORWARD {@code /}: blade along (1,0,-1) → eulerY +45°. BACK {@code \}: eulerY -45°. */
     private static final float FORWARD_YAW = 45f;
     private static final float BACK_YAW = -45f;
@@ -564,6 +569,13 @@ public final class BoardView {
         inst.setTranslationRotationScaling(
                 x, portY * scaleY, z, 0f, yawDeg, 0f, scaleXZ, scaleY, scaleXZ);
         bindAlbedoMap(inst, PrismatrixTheme.ALBEDO_PORT);
+        if (activeTestFirePort != null && activeTestFirePort.equals(port)) {
+            inst.setEmissive(
+                    SELECTED_PORT_EMISSIVE_R,
+                    SELECTED_PORT_EMISSIVE_G,
+                    SELECTED_PORT_EMISSIVE_B,
+                    SELECTED_PORT_EMISSIVE_A);
+        }
         portInstances.add(inst);
     }
 
