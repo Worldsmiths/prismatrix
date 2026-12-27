@@ -708,6 +708,53 @@ class PvpChromeUiTest {
     }
 
     @Test
+    void last3HistoryRowsSitFullyInsideHistoryViewportOnPhone() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.LAST_3);
+        presentation.update(services.input(), 360, 640, services.viewport());
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 0, 8));
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 1, 8));
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 2, 8));
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 3, 8));
+
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        UiBounds history = chrome.historyBounds();
+        assertNotNull(history, "Last 3 history Scroll must be laid out");
+        assertTrue(chrome.historyRow(0).path.text().contains("T1"), chrome.historyRow(0).path.text());
+        assertTrue(chrome.historyRow(2).path.text().contains("T3"), chrome.historyRow(2).path.text());
+        assertFalse(chrome.historyRow(3).box.visible(), "Last 3 must drop older composed rows");
+
+        int visibleMarks = 0;
+        for (int i = 0; i < 3; i++) {
+            PvpChromeUi.HistoryRow row = chrome.historyRow(i);
+            assertTrue(row.box.visible(), "Last 3 must keep row " + i);
+            UiBounds box = row.box.bounds();
+            assertNotNull(box, "Last 3 row " + i + " must be laid out");
+            assertFullyInsideHistory(box, history, "Last 3 row " + i + " box");
+            if (row.mark.visible()) {
+                UiBounds mark = row.mark.bounds();
+                assertNotNull(mark, "Last 3 row " + i + " mark must be laid out");
+                assertFullyInsideHistory(mark, history, "Last 3 row " + i + " mark");
+                visibleMarks++;
+            }
+        }
+        assertTrue(visibleMarks > 0, "Last 3 must show at least one color mark on-screen");
+    }
+
+    @Test
     void blindHistoryHidesComposedRowsWhileLingerStillShowsTheShot() {
         MatchKernel kernel = playingHumanFirst();
         PvpPresentation presentation =
@@ -973,6 +1020,38 @@ class PvpChromeUiTest {
         input.beginFrame();
         input.release();
         presentation.pollChromeAndBoard(input, services.viewport());
+    }
+
+    private static void assertFullyInsideHistory(UiBounds inner, UiBounds history, String what) {
+        float slack = 0.5f;
+        assertTrue(
+                inner.x + slack >= history.x,
+                what
+                        + " must sit fully inside history, left="
+                        + inner.x
+                        + " historyX="
+                        + history.x);
+        assertTrue(
+                inner.y + slack >= history.y,
+                what
+                        + " must sit fully inside history, top="
+                        + inner.y
+                        + " historyY="
+                        + history.y);
+        assertTrue(
+                inner.x + inner.width <= history.x + history.width + slack,
+                what
+                        + " must sit fully inside history, right="
+                        + (inner.x + inner.width)
+                        + " historyRight="
+                        + (history.x + history.width));
+        assertTrue(
+                inner.y + inner.height <= history.y + history.height + slack,
+                what
+                        + " is clipped by the history viewport, bottom="
+                        + (inner.y + inner.height)
+                        + " historyBottom="
+                        + (history.y + history.height));
     }
 
     private static void assertMinHit(UiBounds bounds, String slot) {
