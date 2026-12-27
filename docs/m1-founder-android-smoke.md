@@ -53,32 +53,42 @@ Maps to plan **M1**; AC3–AC5.
 
 ---
 
-## M2 — Local PvP vs AI: restyled loop (founder PvP Done)
+## M2 — Local PvP vs AI: restyled mock loop (founder mock Done)
 
-Maps to plan **M23** / T7 **AC23** / **V22**. This is the extended portrait Android smoke after art restyle. **Packaging a debug APK is not phone Done.** A green `android-debug-packaging` job does not sign this checklist.
+Maps to plan **M20** / spec AC founder mock / **V20**. This is the portrait Android smoke after pin `288e561` and mock consume (T1–T6). **A green APK packaging job is not play Done.** A green `android-debug-packaging` job assembles a debug APK; it does not sign this checklist. Fake tests are not pixels and cannot sign founder smoke.
 
-Human check on a **portrait** device. Fake tests are not pixels. Restyle uses Theme colors, Panel nine-slice, albedo maps, and stronger emissive on current facades. Bloom / PBR / TraySlot / Net stay engine-next.
+Human check on a **portrait** device (~360×640 logical). Install a debug APK built from this restyle. Bloom / PBR / TraySlot / Puzzle tray restyle / Net stay out of scope.
 
-### Match settings knobs
+### Match settings: wrapping chips, RGB (hard), ghost Back
 
-1. Hub → **PvP** → **Match settings**. Confirm exclusive radios: **Novice** / **Tactician**, **RYB** / **RGB**, **8×8** / **6×6**, **Orbs Only** / **Orbs + Mirrors**, **Unlimited** / **3** / **5**, setup **Off** / **30s**, match **Off** / **3 min**, history **Full** / **Last 3** / **Blind**. Selected choice stays enabled and labeled.
-2. Defaults: Novice, RYB, 8×8, Orbs Only, unlimited, untimed, history **Full**. **Start** and **Back** stay reachable without scrolling past them.
-3. Tap **Start** on defaults → Classic 8×8 match.
+1. Hub → **PvP** → **Match settings**. Captions **Opponent**, **Palette**, **Board**, **Win**, **Guesses**, **Setup clock**, **Match clock**, and **History** read in caption color. Each exclusive choice is a wrapping filled chip, not a vertical ring list: **Novice** / **Tactician**, **RYB** / **RGB (hard)**, **8×8** / **6×6**, **Orbs Only** / **Orbs + Mirrors**, **Unlimited** / **3** / **5**, setup **Off** / **30s**, match **Off** / **3 min**, history **Full** / **Last 3** / **Blind**. The selected chip stays enabled and labeled.
+2. **RGB (hard)** is visible. **Back** uses ghost chrome. Defaults: Novice, RYB, 8×8, Orbs Only, unlimited, untimed, history **Full**. **Start** and **Back** stay reachable without scrolling past them.
+3. Tap **Start** on defaults → Classic 8×8 match. Optionally set Tactician, **RGB (hard)**, **6×6**, Orbs + Mirrors, **3** guesses, **30s** setup, **3 min** match, and **Blind**, then **Start**; the match uses those values.
 
-### 8×8 and 6×6 placement + port taps
+### Placement: tray letters and icons, selected tray, remaining in TOP, Practice pill, SETUP Leave
 
-4. On **8×8**, place 3 orbs and 4 mirrors from the tray. Remaining counts stay visible; **Ready** stays disabled until 3+4. Tap a **port** for **Practice — local preview**.
-5. Leave that match (Confirm Leave → **Leave** → Hub). Open Match settings, choose **6×6**, **Start**, and place 3+4 again.
-6. During live play with history **Full**, tap a **B-side port** to Practice or Fire. The port selects; the bottom tray and verbs do not cover that port.
+4. On Classic RYB placement, the tray shows letters **R**, **Y**, **B**, **/**, and **\**. Each orb slot shows a tinted orb icon; each mirror slot shows a tinted mirror icon. Tap **Y**: that slot paints selected chrome distinct from the focus ring; the other tray slots stay unselected.
+5. Leave or finish that match, open Match settings, choose **RGB (hard)**, **Start**. Placement tray orb letters are **R**, **G**, and **B**.
+6. With 3 orbs and 4 mirrors still to place, **Orbs 3 left · Mirrors 4 left** is visible in the **TOP** dock. **Ready** stays disabled until 3+4. Tap a port: **Practice — local preview** uses a filled practice pill.
+7. During placement, **Leave**, Escape, or Android **Back** opens Confirm Leave. Copy is **This abandons placement. The opponent board stays hidden.** **Stay** and ghost **Leave** are available. Stay keeps placement. Leave returns to Hub.
 
-### Miss banner, Confirm Leave, Full history, result
+### Live play: history, B-side ports, miss banner, Incoming Fire, selected port, live Leave
 
-7. On the human turn, **Guess** incorrectly. Banner **Guess incorrect — turn lost** shows; the turn ends with no bonus Fire.
-8. History default **Full** lists own shots with entry, exit or ABSORB, and color. Opponent log stays hidden.
-9. **Leave**, Escape, or Android **Back** mid-match opens Confirm Leave with **Stay** and **Leave**. Stay keeps the match. Leave returns to Hub. Opponent secret stays hidden.
-10. Finish a match (win, lose, or forfeit). Result modal shows **You win** or **You lose**, reason, **Rematch**, and **Hub**. Android Back does not dismiss the result. **Rematch** starts a fresh match on the same settings; **Hub** returns to Hub.
+8. Place 3+4 on **8×8** or **6×6** and **Ready**. During live play with history **Full**, tap a **B-side port** to Practice or Fire. The port selects; bottom tray and verbs do not cover that port. A tap on a history row or a TOP or BOTTOM dock does not select a board cell or port.
+9. The selected port reads as the active port on the 38° board (gold, with the existing scale highlight). Tap **Fire**. The board lights entry and exit or shows **ABSORB**. The opponent path is not drawn. Opponent secret stays hidden.
+10. History **Full** lists each own shot as a row with the path, a letter, and a circular color mark. Mix-color letters are the first uppercase letter of the palette color name (`Y` yellow, `O` orange, `C` cyan, `W` white / source). An absorb row hides the mark or shows **—**. The opponent log stays hidden.
+11. Repeat with history **Last 3**: only the last three own shot rows stay. Repeat with **Blind**: no persistent log; the shot just fired still lingers with entry, exit or **ABSORB**, and color.
+12. On the human turn after a complete deduction, **Guess** incorrectly. A filled banner shows **Guess incorrect — turn lost**; the turn ends with no bonus Fire.
+13. When the opponent Fires at the human secret, the incoming beat shows **Incoming Fire** and **Your secret is being probed**. The full path is drawn on the human secret. **Continue** is required to dismiss it.
+14. During live play, **Leave** opens Confirm Leave. Copy is **This abandons the match. The opponent board stays hidden.** Stay keeps the match. Leave returns to Hub.
 
-**Pass:** knobs, 6×6 and 8×8 placement, port taps, miss banner, Confirm Leave, Full history, and result Rematch or Hub all work on-screen.
+### Result: deduction caption, ghost Hub, named forfeit
+
+15. Finish a match (win or lose) after the linger beat. The player sees **Your deduction board**. Result modal shows **You win** or **You lose**, reason, **Rematch**, and ghost **Hub**. Android Back does not dismiss the result. The opponent secret stays hidden. **Rematch** starts a fresh match on the same settings; **Hub** returns to Hub.
+16. Start a match with a **3 min** match clock and let that clock reach zero. Result reason is **Time forfeit · match clock**.
+17. Start a match with a **30s** setup clock and let that clock reach zero during placement. Result reason is **Time forfeit · setup clock**.
+
+**Pass:** wrapping chips, ghost Back / Leave / Hub, tray letters and icons, selected tray, history letter and color mark, Practice pill, miss banner, named forfeit, and the new captions all read on-screen on a portrait Android device. A green APK packaging job is not this pass.
 
 ---
 
@@ -130,7 +140,7 @@ Overlay chrome now uses `graphics.safeInsets()` and keeps scale `width/360`. Che
 | M2 PvP | | | |
 | M3 Settings + gutters + insets | | | |
 
-When all three pass on a real portrait device or emulator, founder phone smoke is **Done** for this increment (still excludes online Net, itch HTML, iOS CI). M2 is PvP Done only after the extended restyled loop is signed. A packaged APK alone is not that sign-off.
+When all three pass on a real portrait device or emulator, founder phone smoke is **Done** for this increment (still excludes online Net, itch HTML, iOS CI). M2 is founder mock Done only after the restyled mock loop is signed on a portrait Android device. A green APK packaging job is not play Done.
 
 ## Engine gaps (not blocking)
 
