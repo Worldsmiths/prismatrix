@@ -132,6 +132,12 @@ public final class PvpChromeController {
         if (PvpChromeUi.ID_HUD_DEDUCTION.equals(leafId)) {
             return leaves.deduction;
         }
+        if (PvpChromeUi.ID_RESULT_DEDUCTION.equals(leafId)) {
+            if (modalLeaves == null) {
+                throw new IllegalStateException("pvp chrome not built");
+            }
+            return modalLeaves.resultDeduction;
+        }
         if (PvpChromeUi.ID_LEAVE_CONFIRM_COPY.equals(leafId)) {
             if (modalLeaves == null) {
                 throw new IllegalStateException("pvp chrome not built");
