@@ -6,6 +6,7 @@ import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.ColorRect;
 import io.github.worldsmiths.core.ui.Dock;
 import io.github.worldsmiths.core.ui.FakeUiKit;
+import io.github.worldsmiths.core.ui.Grid;
 import io.github.worldsmiths.core.ui.HBox;
 import io.github.worldsmiths.core.ui.Label;
 import io.github.worldsmiths.core.ui.ModalOverlay;
@@ -275,7 +276,9 @@ public final class PvpChromeUi {
         VBox bottom = kit.vbox(ID_BOTTOM);
         Label deduction = kit.label(ID_HUD_DEDUCTION, LABEL_DEDUCTION_BOARD);
         bottom.add(deduction);
-        HBox tray = kit.hbox(ID_TRAY);
+        // Icon+letter slots measure 80 wide; five in one HBox overflow the 360 overlay.
+        // HBox has no wrap() on this engine, so a 3-column Grid packs orbs then mirrors.
+        Grid tray = kit.grid(ID_TRAY).columns(3);
         Button orb1 = kit.button(ID_TRAY_ORB_1, LABEL_ORB_1);
         tray.add(orb1);
         Button orb2 = kit.button(ID_TRAY_ORB_2, LABEL_ORB_2);
@@ -1265,7 +1268,7 @@ public final class PvpChromeUi {
         public final Scroll history;
         public final List<HistoryRow> historyRows;
         public final HBox actions;
-        public final HBox tray;
+        public final Grid tray;
         public final Button leave;
         public final Button ready;
         public final Button fire;
@@ -1293,7 +1296,7 @@ public final class PvpChromeUi {
                 Scroll history,
                 List<HistoryRow> historyRows,
                 HBox actions,
-                HBox tray,
+                Grid tray,
                 Button leave,
                 Button ready,
                 Button fire,
