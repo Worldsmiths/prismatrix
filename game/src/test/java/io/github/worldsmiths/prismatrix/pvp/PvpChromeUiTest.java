@@ -379,6 +379,22 @@ class PvpChromeUiTest {
     }
 
     @Test
+    void setupTraySlotsSitFullyInside360WideOverlay() {
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model =
+                model(PvpPresentation.UiPhase.SETUP, true, false, false, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertTraySlotInsideOverlay(chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_1), "orb-1");
+        assertTraySlotInsideOverlay(chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_2), "orb-2");
+        assertTraySlotInsideOverlay(chrome.buttonBounds(PvpChromeUi.ID_TRAY_ORB_3), "orb-3");
+        assertTraySlotInsideOverlay(chrome.buttonBounds(PvpChromeUi.ID_TRAY_FORWARD), "forward");
+        assertTraySlotInsideOverlay(chrome.buttonBounds(PvpChromeUi.ID_TRAY_BACK), "back");
+    }
+
+    @Test
     void tappingYellowOrbPaintsSelectedChromeOnYOnly() {
         MatchKernel kernel = new MatchKernel(MatchRules.classic(), new Random(3));
         PvpPresentation presentation =
@@ -539,6 +555,18 @@ class PvpChromeUiTest {
         assertTrue(
                 bounds.height >= PlayMetrics.MIN_HIT - 0.01f,
                 slot + " tray slot must keep 48 logical-pixel hit height, height=" + bounds.height);
+    }
+
+    private static void assertTraySlotInsideOverlay(UiBounds bounds, String slot) {
+        assertMinHit(bounds, slot);
+        assertTrue(
+                bounds.x >= -0.01f,
+                slot + " tray slot must start inside x=0..360, x=" + bounds.x);
+        assertTrue(
+                bounds.x + bounds.width <= 360f + 0.01f,
+                slot
+                        + " tray slot must sit fully inside x=0..360, right="
+                        + (bounds.x + bounds.width));
     }
 
     private PvpChromeUi.ChromeLeaves buildTrayLeaves(OrbColorPalette palette) {
