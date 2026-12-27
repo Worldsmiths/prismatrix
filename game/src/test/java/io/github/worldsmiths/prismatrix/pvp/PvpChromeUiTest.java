@@ -507,6 +507,69 @@ class PvpChromeUiTest {
     }
 
     @Test
+    void historyColorMarkSitsFullyInsideHistoryViewportOnPhone() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.FULL);
+        presentation.update(services.input(), 360, 640, services.viewport());
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 0, 8));
+
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        UiBounds history = chrome.historyBounds();
+        assertNotNull(history, "Full history Scroll must be laid out");
+        UiBounds mark = chrome.historyRow(0).mark.bounds();
+        assertNotNull(mark, "history color mark must be laid out");
+        assertTrue(chrome.historyRow(0).mark.visible(), "own shot must show the color mark");
+        float inset = 1f;
+        assertTrue(
+                mark.x >= history.x + inset,
+                "history mark must sit fully inside the history viewport, markX="
+                        + mark.x
+                        + " historyX="
+                        + history.x);
+        assertTrue(
+                mark.y >= history.y + inset,
+                "circular mark is clipped at the history viewport top, markY="
+                        + mark.y
+                        + " historyY="
+                        + history.y);
+        assertTrue(
+                mark.x + mark.width <= history.x + history.width - inset,
+                "circular mark is clipped at the history viewport top-right, markRight="
+                        + (mark.x + mark.width)
+                        + " historyRight="
+                        + (history.x + history.width));
+        assertTrue(
+                mark.y + mark.height <= history.y + history.height - inset,
+                "history mark bottom must sit inside the history viewport, markBottom="
+                        + (mark.y + mark.height)
+                        + " historyBottom="
+                        + (history.y + history.height));
+        assertEquals(
+                PvpChromeUi.HISTORY_MARK_SIZE,
+                mark.width,
+                0.01f,
+                "CIRCLE mark width must stay HISTORY_MARK_SIZE");
+        assertEquals(
+                PvpChromeUi.HISTORY_MARK_SIZE,
+                mark.height,
+                0.01f,
+                "CIRCLE mark height must stay HISTORY_MARK_SIZE");
+    }
+
+    @Test
     void absorbHistoryRowHidesTheMarkOrShowsADash() {
         PvpChromeUi.Model model =
                 new PvpChromeUi.Model(

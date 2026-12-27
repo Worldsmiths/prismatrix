@@ -1,6 +1,7 @@
 package io.github.worldsmiths.prismatrix.pvp;
 
 import io.github.worldsmiths.core.EngineException;
+import io.github.worldsmiths.core.ui.Align;
 import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.ColorRect;
 import io.github.worldsmiths.core.ui.Dock;
@@ -231,9 +232,11 @@ public final class PvpChromeUi {
         Scroll history = kit.scroll(ID_HISTORY);
         history.viewportHeight(HISTORY_VIEW_HEIGHT);
         VBox historyList = kit.vbox(ID_HISTORY_LIST);
+        historyList.pad(4f);
         List<HistoryRow> historyRows = new ArrayList<HistoryRow>();
         for (int i = 0; i < HISTORY_ROW_CAP; i++) {
             HBox row = kit.hbox("pvp-history-row-" + i);
+            row.align(Align.CENTER);
             Label path = kit.label("pvp-history-path-" + i, "");
             Label letter = kit.label("pvp-history-letter-" + i, "");
             ColorRect mark = kit.colorRect("pvp-history-mark-" + i);
