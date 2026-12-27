@@ -119,6 +119,57 @@ class PvpResultTest {
     }
 
     @Test
+    void matchOverShowsDeductionBoardCaptionInTheBottomDock() {
+        FakeEngineServices services = fakeServices();
+        services.graphics().setSize(360, 640);
+        services.viewport().onWindowResize(360, 640);
+        services.ui().putFont("fonts/hud.fnt");
+        Font font = services.ui().createFont("fonts/hud.fnt");
+        FakeUiKit uiKit = services.uiKit();
+        PvpChromeUi.seedFakeMeasures(uiKit, seedEndedModel());
+
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        fillClassicDeduction(presentation);
+        FakeInput input = services.input();
+        input.setKeyDown(Key.G, true);
+        presentation.update(input, 360, 640, services.viewport());
+
+        PvpChromeController chrome = new PvpChromeController(uiKit, font);
+        chrome.setViewport(360, 640);
+        chrome.sync(presentation.chromeModel());
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals(PvpPresentation.UiPhase.ENDED, presentation.uiPhase());
+        assertEquals(
+                PvpChromeUi.LABEL_DEDUCTION_BOARD,
+                chrome.label(PvpChromeUi.ID_HUD_DEDUCTION).text(),
+                "Match over must name Your deduction board");
+        assertTrue(
+                chrome.label(PvpChromeUi.ID_HUD_DEDUCTION).visible(),
+                "deduction board caption must be visible after the result");
+        UiBounds caption = chrome.label(PvpChromeUi.ID_HUD_DEDUCTION).bounds();
+        UiBounds bottom = chrome.dockBounds(PvpChromeUi.ID_BOTTOM);
+        assertTrue(caption != null && bottom != null, "deduction caption and BOTTOM dock must layout");
+        assertTrue(
+                caption.y >= bottom.y - 0.5f
+                        && caption.y + caption.height <= bottom.y + bottom.height + 0.5f,
+                "Your deduction board must sit in the BOTTOM dock, y="
+                        + caption.y
+                        + " bottom="
+                        + bottom.y
+                        + ".."
+                        + (bottom.y + bottom.height));
+        assertEquals(
+                null,
+                presentation.secretBoard().pieceAt(0, 1),
+                "opponent secret must stay hidden after the result");
+    }
+
+    @Test
     void androidBackDoesNotDismissTheResult() {
         FakeEngineServices services = fakeServices();
         MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
@@ -220,13 +271,61 @@ class PvpResultTest {
         assertEquals(EndReason.FORFEIT, presentation.endReason());
         PvpChromeUi.Model result = presentation.chromeModel();
         assertEquals("You lose", result.resultTitle());
-        assertTrue(
-                result.resultReason().toLowerCase().contains("forfeit"),
-                "timed forfeit result must name forfeit, was " + result.resultReason());
+        assertEquals(
+                "Time forfeit · setup clock",
+                result.resultReason(),
+                "timed setup forfeit result must name the setup clock, was " + result.resultReason());
         assertTrue(result.resultOpen());
         assertTrue(
                 result.clockLine().isEmpty() || result.clockLine() != null,
                 "clock line stays a HUD concern");
+    }
+
+    @Test
+    void matchClockForfeitNamesTheMatchClock() {
+        FakeEngineServices services = fakeServices();
+        MatchRules rules = MatchRules.builder().matchSeconds(Integer.valueOf(180)).build();
+        MatchKernel kernel = new MatchKernel(rules, new Random() {
+            @Override
+            public boolean nextBoolean() {
+                return true;
+            }
+        });
+        assertTrue(kernel.ready(SeatId.A, classicBoard()).accepted());
+        assertTrue(kernel.ready(SeatId.B, classicBoard()).accepted());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.updateTimers(180f);
+
+        assertEquals(MatchPhase.ENDED, presentation.kernelPhase());
+        assertEquals(EndReason.FORFEIT, presentation.endReason());
+        PvpChromeUi.Model result = presentation.chromeModel();
+        assertEquals(
+                "Time forfeit · match clock",
+                result.resultReason(),
+                "match-clock forfeit must name the match clock, was " + result.resultReason());
+        assertTrue(result.resultOpen());
+    }
+
+    @Test
+    void setupClockForfeitNamesTheSetupClock() {
+        FakeEngineServices services = fakeServices();
+        MatchRules rules = MatchRules.builder().setupSeconds(Integer.valueOf(30)).build();
+        MatchKernel kernel = new MatchKernel(rules, new Random(1));
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.updateTimers(30f);
+
+        assertEquals(MatchPhase.ENDED, presentation.kernelPhase());
+        assertEquals(EndReason.FORFEIT, presentation.endReason());
+        PvpChromeUi.Model result = presentation.chromeModel();
+        assertEquals(
+                "Time forfeit · setup clock",
+                result.resultReason(),
+                "setup-clock forfeit must name the setup clock, was " + result.resultReason());
+        assertTrue(result.resultOpen());
     }
 
     private static PvpChromeUi.Model seedEndedModel() {

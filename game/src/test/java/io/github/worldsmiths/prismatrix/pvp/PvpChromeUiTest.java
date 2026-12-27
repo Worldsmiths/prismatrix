@@ -11,10 +11,12 @@ import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
 import io.github.worldsmiths.core.FakeUi;
 import io.github.worldsmiths.core.Font;
+import io.github.worldsmiths.core.Key;
 import io.github.worldsmiths.prismatrix.PlayMetrics;
 import io.github.worldsmiths.prismatrix.PrismatrixTheme;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.Insets;
+import io.github.worldsmiths.core.ui.Theme;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiPointers;
 import io.github.worldsmiths.prismatrix.optics.BoardState;
@@ -131,6 +133,277 @@ class PvpChromeUiTest {
         assertTrue(
                 top.y + top.height < bottom.y,
                 "board band must remain between TOP and BOTTOM docks");
+    }
+
+    @Test
+    void setupRemainingInventorySitsInTheTopDock() {
+        MatchKernel kernel = new MatchKernel(MatchRules.classic(), new Random(1));
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        String remainingText = model.remainingLine();
+        assertTrue(
+                remainingText.contains("Orbs 3 left") && remainingText.contains("Mirrors 4 left"),
+                remainingText);
+        assertTrue(
+                containsDrawn(services.ui(), remainingText),
+                "SETUP remaining inventory must be visible: " + remainingText);
+        FakeUiKit.Command remaining = lastLayout(uiKit.commands(), PvpChromeUi.ID_HUD_REMAINING);
+        assertNotNull(remaining, "remaining inventory must be laid out");
+        UiBounds top = chrome.dockBounds(PvpChromeUi.ID_TOP);
+        UiBounds bottom = chrome.dockBounds(PvpChromeUi.ID_BOTTOM);
+        assertTrue(
+                remaining.y >= top.y - 0.5f && remaining.y + remaining.height <= top.y + top.height + 0.5f,
+                "remaining inventory must sit in the TOP dock, y="
+                        + remaining.y
+                        + " top="
+                        + top.y
+                        + ".."
+                        + (top.y + top.height));
+        assertTrue(
+                remaining.y + remaining.height <= bottom.y + 0.5f,
+                "remaining inventory must not sit in the BOTTOM dock, remainingY="
+                        + remaining.y
+                        + " bottomY="
+                        + bottom.y);
+    }
+
+    @Test
+    void practicePreviewUsesFilledPracticePill() {
+        MatchKernel kernel = new MatchKernel(MatchRules.classic(), new Random(1));
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        presentation.practicePort(Port.of(Port.Side.T, 0, 8));
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        services.draw2d().clear();
+        services.ui().clear();
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals(PvpChromeUi.PRACTICE_LABEL, model.practiceLabel());
+        assertTrue(
+                containsDrawn(services.ui(), PvpChromeUi.PRACTICE_LABEL),
+                "Practice — local preview must be visible when a port is previewed");
+        assertEquals(
+                "practice",
+                chrome.label(PvpChromeUi.ID_HUD_PRACTICE).variation(),
+                "Practice must use Label variation practice as a filled pill");
+        Theme theme = PrismatrixTheme.restyle();
+        Theme.LabelVariation skin = theme.labelVariation("practice");
+        assertTrue(skin != null, "restyle must author Label practice");
+        assertTrue(
+                containsFilledColor(
+                        services.draw2d().commands(), skin.fillR, skin.fillG, skin.fillB, skin.fillA),
+                "Practice pill must paint the practice fill");
+    }
+
+    @Test
+    void incorrectGuessShowsFilledMissBanner() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        fillWrongGuess(presentation.deductionBoard());
+        FakeInput input = services.input();
+        input.setKeyDown(Key.G, true);
+        presentation.update(input, 360, 640, services.viewport());
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        services.draw2d().clear();
+        services.ui().clear();
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals(PvpChromeUi.LABEL_MISS, model.missBanner());
+        assertTrue(
+                containsDrawn(services.ui(), PvpChromeUi.LABEL_MISS),
+                "Guess incorrect — turn lost must be visible after a miss");
+        assertEquals(
+                "banner",
+                chrome.label(PvpChromeUi.ID_HUD_MISS).variation(),
+                "Miss must use Label variation banner as a filled banner");
+        Theme theme = PrismatrixTheme.restyle();
+        Theme.LabelVariation skin = theme.labelVariation("banner");
+        assertTrue(skin != null, "restyle must author Label banner");
+        assertTrue(
+                containsFilledColor(
+                        services.draw2d().commands(), skin.fillR, skin.fillG, skin.fillB, skin.fillA),
+                "Miss banner must paint the banner fill");
+        assertTrue(kernel.activeSeat() == SeatId.B, "miss must end the human turn");
+    }
+
+    @Test
+    void setupLeaveConfirmNamesPlacementAbandon() {
+        MatchKernel kernel = new MatchKernel(MatchRules.classic(), new Random(1));
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        presentation.requestLeaveConfirm();
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        services.ui().clear();
+        chrome.draw(services.draw2d(), font);
+
+        assertTrue(presentation.leaveConfirmOpen(), "SETUP Leave must open confirm");
+        assertEquals(
+                "This abandons placement. The opponent board stays hidden.",
+                chrome.label(PvpChromeUi.ID_LEAVE_CONFIRM_COPY).text(),
+                "SETUP Leave copy must name placement abandon");
+        assertTrue(
+                chrome.buttonBounds(PvpChromeUi.ID_STAY).width > 0f,
+                "Stay must be available on SETUP Leave confirm");
+        assertTrue(
+                chrome.buttonBounds(PvpChromeUi.ID_CONFIRM_LEAVE).width > 0f,
+                "Leave must be available on SETUP Leave confirm");
+    }
+
+    @Test
+    void liveLeaveConfirmStillAbandonsTheMatch() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        presentation.requestLeaveConfirm();
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertTrue(presentation.leaveConfirmOpen(), "live Leave must open confirm");
+        assertEquals(
+                "This abandons the match. The opponent board stays hidden.",
+                chrome.label(PvpChromeUi.ID_LEAVE_CONFIRM_COPY).text(),
+                "live Leave copy must still abandon the match");
+    }
+
+    @Test
+    void dockLeaveConfirmLeaveAndResultHubUseGhostChrome() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model live = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, live);
+        chrome.sync(live);
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals(
+                "ghost",
+                chrome.button(PvpChromeUi.ID_LEAVE).variation(),
+                "dock Leave must use ghost chrome");
+
+        presentation.requestLeaveConfirm();
+        PvpChromeUi.Model confirm = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, confirm);
+        chrome.sync(confirm);
+        chrome.draw(services.draw2d(), font);
+        assertEquals(
+                "ghost",
+                chrome.button(PvpChromeUi.ID_CONFIRM_LEAVE).variation(),
+                "confirm Leave must use ghost chrome");
+
+        presentation.stayInMatch();
+        fillClassicDeduction(presentation);
+        FakeInput input = services.input();
+        input.setKeyDown(Key.G, true);
+        presentation.update(input, 360, 640, services.viewport());
+        PvpChromeUi.Model result = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, result);
+        chrome.sync(result);
+        chrome.draw(services.draw2d(), font);
+        assertTrue(result.resultOpen(), "winning Guess must open the result");
+        assertEquals(
+                "ghost",
+                chrome.button(PvpChromeUi.ID_RESULT_HUB).variation(),
+                "result Hub must use ghost chrome");
+    }
+
+    @Test
+    void incomingFireNamesTheSecretBeingProbedAndRequiresContinue() {
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        Random coin =
+                new Random() {
+                    @Override
+                    public boolean nextBoolean() {
+                        return false;
+                    }
+                };
+        MatchKernel kernel = new MatchKernel(MatchRules.classic(), coin);
+        assertTrue(kernel.ready(SeatId.A, classicBoard()).accepted());
+        assertTrue(kernel.ready(SeatId.B, classicBoard()).accepted());
+        AiPolicy scripted =
+                new AiPolicy() {
+                    @Override
+                    public BoardState proposeSetup(MatchRules rules, Random random) {
+                        return classicBoard();
+                    }
+
+                    @Override
+                    public AiAction decide(MatchView view, Random random) {
+                        return AiAction.fire(entry);
+                    }
+                };
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, scripted, services.d3(), new Random(1));
+        for (int i = 0; i < 80; i++) {
+            if (presentation.uiPhase() != PvpPresentation.UiPhase.AI_TURN
+                    && presentation.uiPhase() != PvpPresentation.UiPhase.SETUP) {
+                break;
+            }
+            presentation.update(services.input(), 360, 640, services.viewport());
+        }
+        assertEquals(
+                PvpPresentation.UiPhase.INCOMING_FIRE,
+                presentation.uiPhase(),
+                "expected Incoming Fire, was " + presentation.uiPhase());
+
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals(PvpChromeUi.LABEL_PHASE_INCOMING, model.phaseLine());
+        assertEquals(
+                PvpChromeUi.LABEL_INCOMING_PROBE,
+                chrome.label(PvpChromeUi.ID_HUD_PROBE).text(),
+                "Incoming Fire must name the secret being probed");
+        assertTrue(
+                chrome.label(PvpChromeUi.ID_HUD_PROBE).visible(),
+                "Incoming Fire subtitle must be visible");
+
+        FakeInput input = services.input();
+        input.setJustTouched(true);
+        input.setPointer(180, 320);
+        presentation.update(input, 360, 640, services.viewport());
+        assertEquals(
+                PvpPresentation.UiPhase.INCOMING_FIRE,
+                presentation.uiPhase(),
+                "board tap must not dismiss Incoming Fire; Continue is required");
+
+        presentation.continueLinger();
+        assertEquals(PvpPresentation.UiPhase.OWN_TURN, presentation.uiPhase());
     }
 
     @Test
@@ -1020,6 +1293,16 @@ class PvpChromeUiTest {
         board.place(4, 0, PieceType.FORWARD);
         board.place(5, 0, PieceType.BACK);
         board.place(6, 0, PieceType.BACK);
+    }
+
+    private static void fillWrongGuess(PlacementBoard board) {
+        board.place(0, 1, PieceType.ORB_1);
+        board.place(1, 1, PieceType.ORB_2);
+        board.place(2, 1, PieceType.ORB_3);
+        board.place(3, 1, PieceType.FORWARD);
+        board.place(4, 1, PieceType.FORWARD);
+        board.place(5, 1, PieceType.BACK);
+        board.place(6, 1, PieceType.BACK);
     }
 
     private static void fillClassicDeduction(PvpPresentation presentation) {

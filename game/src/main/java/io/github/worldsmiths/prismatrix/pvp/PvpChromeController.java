@@ -5,6 +5,7 @@ import io.github.worldsmiths.core.Font;
 import io.github.worldsmiths.core.Input;
 import io.github.worldsmiths.core.ui.Button;
 import io.github.worldsmiths.core.ui.Insets;
+import io.github.worldsmiths.core.ui.Label;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiHit;
 import io.github.worldsmiths.core.ui.UiKit;
@@ -109,6 +110,35 @@ public final class PvpChromeController {
             throw new IllegalStateException("pvp chrome not built");
         }
         return leaves.history.bounds();
+    }
+
+    /** Retained chrome Label for the given HUD id. */
+    public Label label(String leafId) {
+        if (leafId == null) {
+            throw new NullPointerException("leafId");
+        }
+        if (leaves == null) {
+            throw new IllegalStateException("pvp chrome not built");
+        }
+        if (PvpChromeUi.ID_HUD_PRACTICE.equals(leafId)) {
+            return leaves.practice;
+        }
+        if (PvpChromeUi.ID_HUD_MISS.equals(leafId)) {
+            return leaves.miss;
+        }
+        if (PvpChromeUi.ID_HUD_PROBE.equals(leafId)) {
+            return leaves.probe;
+        }
+        if (PvpChromeUi.ID_HUD_DEDUCTION.equals(leafId)) {
+            return leaves.deduction;
+        }
+        if (PvpChromeUi.ID_LEAVE_CONFIRM_COPY.equals(leafId)) {
+            if (modalLeaves == null) {
+                throw new IllegalStateException("pvp chrome not built");
+            }
+            return modalLeaves.leaveCopy;
+        }
+        throw new IllegalArgumentException("unknown pvp chrome label id: " + leafId);
     }
 
     /** Retained chrome Button for the given tap id. */

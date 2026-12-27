@@ -33,6 +33,8 @@ public final class PvpChromeUi {
     public static final String ID_HUD_REMAINING = "pvp-hud-remaining";
     public static final String ID_HUD_PRACTICE = "pvp-hud-practice";
     public static final String ID_HUD_MISS = "pvp-hud-miss";
+    public static final String ID_HUD_PROBE = "pvp-hud-probe";
+    public static final String ID_HUD_DEDUCTION = "pvp-hud-deduction";
     public static final String ID_HUD_CLOCK = "pvp-hud-clock";
     public static final String ID_HUD_GUESSES = "pvp-hud-guesses";
     public static final String ID_HUD_LINGER = "pvp-hud-linger";
@@ -60,6 +62,8 @@ public final class PvpChromeUi {
     public static final String ID_RESULT_REASON = "pvp-result-reason";
     public static final String ID_RESULT_ROW = "pvp-result-row";
     public static final String LABEL_FORFEIT = "forfeit";
+    public static final String LABEL_FORFEIT_MATCH_CLOCK = "Time forfeit · match clock";
+    public static final String LABEL_FORFEIT_SETUP_CLOCK = "Time forfeit · setup clock";
     public static final String ID_STAY = "pvp-stay";
     public static final String ID_CONFIRM_LEAVE = "pvp-confirm-leave";
     public static final String ID_REMATCH = "pvp-rematch";
@@ -84,6 +88,8 @@ public final class PvpChromeUi {
     public static final String LABEL_LEAVE_MATCH = "Leave match?";
     public static final String LABEL_LEAVE_CONFIRM_COPY =
             "This abandons the match. The opponent board stays hidden.";
+    public static final String LABEL_LEAVE_CONFIRM_SETUP_COPY =
+            "This abandons placement. The opponent board stays hidden.";
     public static final String LABEL_YOU_START = "You start";
     public static final String LABEL_OPPONENT_STARTS = "Opponent starts";
     public static final String LABEL_MISS = "Guess incorrect — turn lost";
@@ -91,9 +97,11 @@ public final class PvpChromeUi {
     public static final String LABEL_PHASE_OWN = "Your turn";
     public static final String LABEL_PHASE_FIRE = "Your Fire";
     public static final String LABEL_PHASE_INCOMING = "Incoming Fire";
+    public static final String LABEL_INCOMING_PROBE = "Your secret is being probed";
     public static final String LABEL_PHASE_AI = "Opponent playing";
     public static final String LABEL_PHASE_AI_GUESS = "Opponent Guess";
     public static final String LABEL_PHASE_ENDED = "Match over";
+    public static final String LABEL_DEDUCTION_BOARD = "Your deduction board";
     public static final String LABEL_ORB_1 = "R";
     public static final String LABEL_ORB_2 = "Y";
     public static final String LABEL_ORB_3 = "B";
@@ -130,12 +138,15 @@ public final class PvpChromeUi {
         seedMeasureOnce(kit, LABEL_STAY, 40f);
         seedMeasureOnce(kit, LABEL_LEAVE_MATCH, 96f);
         seedMeasureOnce(kit, LABEL_LEAVE_CONFIRM_COPY, 280f);
+        seedMeasureOnce(kit, LABEL_LEAVE_CONFIRM_SETUP_COPY, 280f);
         seedMeasureOnce(kit, LABEL_REMATCH, 64f);
         seedMeasureOnce(kit, LABEL_HUB, 32f);
         seedMeasureOnce(kit, LABEL_YOU_WIN, 64f);
         seedMeasureOnce(kit, LABEL_YOU_LOSE, 72f);
         seedMeasureOnce(kit, LABEL_CORRECT_GUESS, 96f);
         seedMeasureOnce(kit, LABEL_FORFEIT, 56f);
+        seedMeasureOnce(kit, LABEL_FORFEIT_MATCH_CLOCK, 160f);
+        seedMeasureOnce(kit, LABEL_FORFEIT_SETUP_CLOCK, 160f);
         seedHudText(kit, model.resultTitle());
         seedHudText(kit, model.resultReason());
         seedMeasureOnce(kit, LABEL_ORB_1, 16f);
@@ -154,9 +165,11 @@ public final class PvpChromeUi {
         seedMeasureOnce(kit, LABEL_PHASE_OWN, 72f);
         seedMeasureOnce(kit, LABEL_PHASE_FIRE, 72f);
         seedMeasureOnce(kit, LABEL_PHASE_INCOMING, 96f);
+        seedMeasureOnce(kit, LABEL_INCOMING_PROBE, 180f);
         seedMeasureOnce(kit, LABEL_PHASE_AI, 120f);
         seedMeasureOnce(kit, LABEL_PHASE_AI_GUESS, 112f);
         seedMeasureOnce(kit, LABEL_PHASE_ENDED, 80f);
+        seedMeasureOnce(kit, LABEL_DEDUCTION_BOARD, 140f);
         seedMeasureOnce(kit, "", 8f);
         seedMeasureOnce(kit, LABEL_HISTORY_ABSORB, 16f);
         for (int ch = 'A'; ch <= 'Z'; ch++) {
@@ -216,11 +229,15 @@ public final class PvpChromeUi {
         skin.pad(4f);
         Label status = kit.label(ID_HUD_STATUS, model.phaseLine());
         skin.add(status);
+        Label probe = kit.label(ID_HUD_PROBE, LABEL_INCOMING_PROBE);
+        skin.add(probe);
         Label starter = kit.label(ID_HUD_STARTER, model.starterLine());
         skin.add(starter);
-        Label practice = kit.label(ID_HUD_PRACTICE, PRACTICE_LABEL);
+        Label remaining = kit.label(ID_HUD_REMAINING, model.remainingLine());
+        skin.add(remaining);
+        Label practice = kit.label(ID_HUD_PRACTICE, PRACTICE_LABEL).variation("practice");
         skin.add(practice);
-        Label miss = kit.label(ID_HUD_MISS, LABEL_MISS);
+        Label miss = kit.label(ID_HUD_MISS, LABEL_MISS).variation("banner");
         skin.add(miss);
         Label clock = kit.label(ID_HUD_CLOCK, model.clockLine());
         skin.add(clock);
@@ -252,8 +269,8 @@ public final class PvpChromeUi {
         kit.dock(top, Dock.TOP);
 
         VBox bottom = kit.vbox(ID_BOTTOM);
-        Label remaining = kit.label(ID_HUD_REMAINING, model.remainingLine());
-        bottom.add(remaining);
+        Label deduction = kit.label(ID_HUD_DEDUCTION, LABEL_DEDUCTION_BOARD);
+        bottom.add(deduction);
         HBox tray = kit.hbox(ID_TRAY);
         Button orb1 = kit.button(ID_TRAY_ORB_1, LABEL_ORB_1);
         tray.add(orb1);
@@ -286,7 +303,7 @@ public final class PvpChromeUi {
         Button cont = kit.button(ID_CONTINUE, LABEL_CONTINUE);
         actions.add(cont);
         kit.focusScope().add(cont);
-        Button leave = kit.button(ID_LEAVE, LABEL_LEAVE);
+        Button leave = kit.button(ID_LEAVE, LABEL_LEAVE).variation("ghost");
         actions.add(leave);
         kit.focusScope().add(leave);
         bottom.add(actions);
@@ -297,8 +314,10 @@ public final class PvpChromeUi {
                         top,
                         bottom,
                         status,
+                        probe,
                         starter,
                         remaining,
+                        deduction,
                         practice,
                         miss,
                         clock,
@@ -331,10 +350,11 @@ public final class PvpChromeUi {
         modal.dismissOnCancel(false);
         VBox leaveBody = kit.vbox(ID_LEAVE_CONFIRM_BODY);
         leaveBody.add(kit.label(ID_LEAVE_CONFIRM_TITLE, LABEL_LEAVE_MATCH));
-        leaveBody.add(kit.label(ID_LEAVE_CONFIRM_COPY, LABEL_LEAVE_CONFIRM_COPY));
+        Label leaveCopy = kit.label(ID_LEAVE_CONFIRM_COPY, LABEL_LEAVE_CONFIRM_COPY).wrap(true);
+        leaveBody.add(leaveCopy);
         HBox leaveRow = kit.hbox(ID_LEAVE_CONFIRM_ROW);
         Button stay = kit.button(ID_STAY, LABEL_STAY);
-        Button leave = kit.button(ID_CONFIRM_LEAVE, LABEL_LEAVE);
+        Button leave = kit.button(ID_CONFIRM_LEAVE, LABEL_LEAVE).variation("ghost");
         leaveRow.add(stay);
         leaveRow.add(leave);
         leaveBody.add(leaveRow);
@@ -349,7 +369,7 @@ public final class PvpChromeUi {
         resultBody.add(reason);
         HBox resultRow = kit.hbox(ID_RESULT_ROW);
         Button rematch = kit.button(ID_REMATCH, LABEL_REMATCH);
-        Button hub = kit.button(ID_RESULT_HUB, LABEL_HUB);
+        Button hub = kit.button(ID_RESULT_HUB, LABEL_HUB).variation("ghost");
         resultRow.add(rematch);
         resultRow.add(hub);
         resultBody.add(resultRow);
@@ -361,7 +381,7 @@ public final class PvpChromeUi {
         resultBody.visible(false);
         modal.visible(false);
         return new ModalLeaves(
-                modal, leaveBody, stay, leave, resultBody, title, reason, rematch, hub);
+                modal, leaveBody, leaveCopy, stay, leave, resultBody, title, reason, rematch, hub);
     }
 
     /** One Modal slot for Confirm Leave. Call once per retained chrome tree. */
@@ -379,6 +399,9 @@ public final class PvpChromeUi {
         leaves.leaveBody.visible(confirm);
         leaves.resultBody.visible(result);
         leaves.modal.visible(confirm || result);
+        if (confirm) {
+            leaves.leaveCopy.text(leaveConfirmCopy(model));
+        }
         if (result) {
             leaves.title.text(model.resultTitle());
             leaves.reason.text(model.resultReason());
@@ -400,6 +423,7 @@ public final class PvpChromeUi {
     public static final class ModalLeaves {
         public final ModalOverlay modal;
         public final VBox leaveBody;
+        public final Label leaveCopy;
         public final Button stay;
         public final Button leave;
         public final VBox resultBody;
@@ -411,6 +435,7 @@ public final class PvpChromeUi {
         ModalLeaves(
                 ModalOverlay modal,
                 VBox leaveBody,
+                Label leaveCopy,
                 Button stay,
                 Button leave,
                 VBox resultBody,
@@ -420,6 +445,7 @@ public final class PvpChromeUi {
                 Button hub) {
             this.modal = modal;
             this.leaveBody = leaveBody;
+            this.leaveCopy = leaveCopy;
             this.stay = stay;
             this.leave = leave;
             this.resultBody = resultBody;
@@ -436,6 +462,9 @@ public final class PvpChromeUi {
             throw new NullPointerException();
         }
         leaves.status.text(model.phaseLine());
+        boolean incoming = model.phase == PvpPresentation.UiPhase.INCOMING_FIRE;
+        leaves.probe.text(LABEL_INCOMING_PROBE);
+        leaves.probe.visible(incoming);
         leaves.starter.text(model.starterLine());
         leaves.starter.visible(!model.starterLine().isEmpty());
         boolean setup = model.phase == PvpPresentation.UiPhase.SETUP;
@@ -508,10 +537,19 @@ public final class PvpChromeUi {
                 leaves.trayBack,
                 model);
         boolean ended = model.phase == PvpPresentation.UiPhase.ENDED;
+        leaves.deduction.text(LABEL_DEDUCTION_BOARD);
+        leaves.deduction.visible(ended);
         leaves.leave.visible(!ended);
         if (ended) {
             leaves.actions.visible(false);
         }
+    }
+
+    static String leaveConfirmCopy(Model model) {
+        if (model != null && model.phase == PvpPresentation.UiPhase.SETUP) {
+            return LABEL_LEAVE_CONFIRM_SETUP_COPY;
+        }
+        return LABEL_LEAVE_CONFIRM_COPY;
     }
 
     static String historyPath(ObservedShot shot) {
@@ -614,6 +652,7 @@ public final class PvpChromeUi {
         public final SeatId winner;
         public final EndReason endReason;
         public final PieceType traySelected;
+        public final ForfeitClock forfeitClock;
 
         public Model(
                 PvpPresentation.UiPhase phase,
@@ -791,6 +830,7 @@ public final class PvpChromeUi {
             this.winner = null;
             this.endReason = null;
             this.traySelected = null;
+            this.forfeitClock = null;
         }
 
         public Model(
@@ -835,6 +875,7 @@ public final class PvpChromeUi {
             this.winner = null;
             this.endReason = null;
             this.traySelected = null;
+            this.forfeitClock = null;
         }
 
         public Model(
@@ -881,6 +922,7 @@ public final class PvpChromeUi {
                     clockLine,
                     winner,
                     endReason,
+                    null,
                     null);
         }
 
@@ -906,7 +948,8 @@ public final class PvpChromeUi {
                 String clockLine,
                 SeatId winner,
                 EndReason endReason,
-                PieceType traySelected) {
+                PieceType traySelected,
+                ForfeitClock forfeitClock) {
             this.phase = phase;
             this.trayBoard = trayBoard;
             this.firerHud = firerHud;
@@ -929,6 +972,7 @@ public final class PvpChromeUi {
             this.winner = winner;
             this.endReason = endReason;
             this.traySelected = traySelected;
+            this.forfeitClock = forfeitClock;
         }
 
         public static Model forPresentation(
@@ -977,7 +1021,8 @@ public final class PvpChromeUi {
                     clockLineFor(presentation),
                     presentation.winner(),
                     presentation.endReason(),
-                    presentation.selectedPiece());
+                    presentation.selectedPiece(),
+                    presentation.forfeitClock());
         }
 
         static String clockLineFor(PvpPresentation presentation) {
@@ -1107,6 +1152,12 @@ public final class PvpChromeUi {
             if (endReason == EndReason.WIN) {
                 return LABEL_CORRECT_GUESS;
             }
+            if (forfeitClock == ForfeitClock.SETUP) {
+                return LABEL_FORFEIT_SETUP_CLOCK;
+            }
+            if (forfeitClock == ForfeitClock.MATCH) {
+                return LABEL_FORFEIT_MATCH_CLOCK;
+            }
             return LABEL_FORFEIT;
         }
 
@@ -1181,8 +1232,10 @@ public final class PvpChromeUi {
         public final VBox top;
         public final VBox bottom;
         public final Label status;
+        public final Label probe;
         public final Label starter;
         public final Label remaining;
+        public final Label deduction;
         public final Label practice;
         public final Label miss;
         public final Label clock;
@@ -1207,8 +1260,10 @@ public final class PvpChromeUi {
                 VBox top,
                 VBox bottom,
                 Label status,
+                Label probe,
                 Label starter,
                 Label remaining,
+                Label deduction,
                 Label practice,
                 Label miss,
                 Label clock,
@@ -1231,8 +1286,10 @@ public final class PvpChromeUi {
             this.top = top;
             this.bottom = bottom;
             this.status = status;
+            this.probe = probe;
             this.starter = starter;
             this.remaining = remaining;
+            this.deduction = deduction;
             this.practice = practice;
             this.miss = miss;
             this.clock = clock;

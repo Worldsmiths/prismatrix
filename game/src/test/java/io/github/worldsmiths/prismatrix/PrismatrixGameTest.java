@@ -423,9 +423,10 @@ class PrismatrixGameTest {
 
         PvpChromeUi.Model result = game.pvpPresentationForTest().chromeModel();
         assertEquals("You lose", result.resultTitle());
-        assertTrue(
-                result.resultReason().toLowerCase().contains("forfeit"),
-                "forfeit modal must name forfeit, was " + result.resultReason());
+        assertEquals(
+                "Time forfeit · setup clock",
+                result.resultReason(),
+                "forfeit modal must name the setup clock, was " + result.resultReason());
         tapPvpChrome(input, game, PvpChromeUi.ID_RESULT_HUB);
 
         assertEquals(PrismatrixGame.PlayMode.MENU, game.playMode());
@@ -529,12 +530,9 @@ class PrismatrixGameTest {
                 game.pvpPresentationForTest().leaveConfirmOpen(),
                 "timer forfeit must dismiss Leave-confirm before the result");
         assertTrue(game.pvpPresentationForTest().chromeModel().resultOpen());
-        assertTrue(
-                game.pvpPresentationForTest()
-                        .chromeModel()
-                        .resultReason()
-                        .toLowerCase()
-                        .contains("forfeit"));
+        assertEquals(
+                "Time forfeit · setup clock",
+                game.pvpPresentationForTest().chromeModel().resultReason());
 
         game.dispose();
     }
@@ -560,6 +558,10 @@ class PrismatrixGameTest {
         PvpPresentation presentation = game.pvpPresentationForTest();
         assertEquals(MatchPhase.ENDED, presentation.kernelPhase());
         assertEquals(EndReason.FORFEIT, presentation.endReason());
+        assertEquals(
+                "Time forfeit · match clock",
+                presentation.chromeModel().resultReason(),
+                "match-clock forfeit must name the match clock");
 
         game.dispose();
     }

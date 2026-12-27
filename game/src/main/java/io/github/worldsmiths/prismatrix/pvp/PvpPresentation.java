@@ -154,6 +154,10 @@ public final class PvpPresentation {
         return kernel.forfeiter();
     }
 
+    public ForfeitClock forfeitClock() {
+        return kernel.forfeitClock();
+    }
+
     public SeatId firstSeat() {
         return kernel.firstSeat();
     }

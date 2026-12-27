@@ -28,6 +28,7 @@ public final class MatchKernel {
     private EndReason endReason;
     private SeatId winner;
     private SeatId forfeiter;
+    private ForfeitClock forfeitClock;
 
     private float setupElapsed;
     private float matchElapsed;
@@ -96,6 +97,11 @@ public final class MatchKernel {
 
     public SeatId forfeiter() {
         return forfeiter;
+    }
+
+    /** Clock that expired into {@link EndReason#FORFEIT}; null when the match did not time out. */
+    public ForfeitClock forfeitClock() {
+        return forfeitClock;
     }
 
     public Seat seat(SeatId id) {
@@ -238,7 +244,7 @@ public final class MatchKernel {
         if (phase == MatchPhase.SETUP && rules.timedSetup()) {
             setupElapsed += deltaSeconds;
             if (setupElapsed >= rules.setupSeconds()) {
-                forfeitUnreadyOrBoth();
+                forfeitUnreadyOrBoth(ForfeitClock.SETUP);
             }
             return;
         }
@@ -246,7 +252,7 @@ public final class MatchKernel {
             matchElapsed += deltaSeconds;
             if (matchElapsed >= rules.matchSeconds()) {
                 // Active seat times out.
-                endForfeit(activeSeat);
+                endForfeit(activeSeat, ForfeitClock.MATCH);
             }
         }
     }
@@ -285,23 +291,24 @@ public final class MatchKernel {
         activeSeat = activeSeat.opponent();
     }
 
-    private void forfeitUnreadyOrBoth() {
+    private void forfeitUnreadyOrBoth(ForfeitClock clock) {
         boolean aReady = seatA.ready();
         boolean bReady = seatB.ready();
         if (aReady && !bReady) {
-            endForfeit(SeatId.B);
+            endForfeit(SeatId.B, clock);
         } else if (bReady && !aReady) {
-            endForfeit(SeatId.A);
+            endForfeit(SeatId.A, clock);
         } else {
             // Neither ready (or both somehow) — forfeit A as deterministic seat.
-            endForfeit(SeatId.A);
+            endForfeit(SeatId.A, clock);
         }
     }
 
-    private void endForfeit(SeatId who) {
+    private void endForfeit(SeatId who, ForfeitClock clock) {
         phase = MatchPhase.ENDED;
         endReason = EndReason.FORFEIT;
         forfeiter = who;
+        forfeitClock = clock;
         winner = who.opponent();
         activeSeat = null;
     }
@@ -311,6 +318,7 @@ public final class MatchKernel {
         endReason = EndReason.WIN;
         winner = who;
         forfeiter = null;
+        forfeitClock = null;
         activeSeat = null;
     }
 
