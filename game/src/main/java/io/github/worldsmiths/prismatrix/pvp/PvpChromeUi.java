@@ -2,6 +2,7 @@ package io.github.worldsmiths.prismatrix.pvp;
 
 import io.github.worldsmiths.core.EngineException;
 import io.github.worldsmiths.core.ui.Button;
+import io.github.worldsmiths.core.ui.ColorRect;
 import io.github.worldsmiths.core.ui.Dock;
 import io.github.worldsmiths.core.ui.FakeUiKit;
 import io.github.worldsmiths.core.ui.HBox;
@@ -41,6 +42,8 @@ public final class PvpChromeUi {
     public static final String ID_TRAY = "pvp-tray";
     public static final int HISTORY_VIEW_HEIGHT = 56;
     public static final int HISTORY_ROW_CAP = 64;
+    public static final float HISTORY_MARK_SIZE = 12f;
+    public static final String LABEL_HISTORY_ABSORB = "—";
 
     public static final String ID_READY = "pvp-ready";
     public static final String ID_FIRE = "pvp-fire";
@@ -155,6 +158,10 @@ public final class PvpChromeUi {
         seedMeasureOnce(kit, LABEL_PHASE_AI_GUESS, 112f);
         seedMeasureOnce(kit, LABEL_PHASE_ENDED, 80f);
         seedMeasureOnce(kit, "", 8f);
+        seedMeasureOnce(kit, LABEL_HISTORY_ABSORB, 16f);
+        for (int ch = 'A'; ch <= 'Z'; ch++) {
+            seedMeasureOnce(kit, String.valueOf((char) ch), 16f);
+        }
         String status = model.statusLine();
         seedMeasureOnce(kit, status, Math.max(120f, status.length() * 6f));
         String remaining = model.remainingLine();
@@ -168,6 +175,11 @@ public final class PvpChromeUi {
         List<String> history = model.historyLines();
         for (int i = 0; i < history.size(); i++) {
             seedHudText(kit, history.get(i));
+        }
+        List<ObservedShot> shots = model.fireLog;
+        for (int i = 0; i < shots.size(); i++) {
+            seedHudText(kit, historyPath(shots.get(i)));
+            seedHudText(kit, historyLetter(model.palette, shots.get(i)));
         }
         try {
             kit.seedMeasureLineHeight(20f);
@@ -219,11 +231,20 @@ public final class PvpChromeUi {
         Scroll history = kit.scroll(ID_HISTORY);
         history.viewportHeight(HISTORY_VIEW_HEIGHT);
         VBox historyList = kit.vbox(ID_HISTORY_LIST);
-        List<Label> historyRows = new ArrayList<Label>();
+        List<HistoryRow> historyRows = new ArrayList<HistoryRow>();
         for (int i = 0; i < HISTORY_ROW_CAP; i++) {
-            Label row = kit.label("pvp-history-row-" + i, "");
+            HBox row = kit.hbox("pvp-history-row-" + i);
+            Label path = kit.label("pvp-history-path-" + i, "");
+            Label letter = kit.label("pvp-history-letter-" + i, "");
+            ColorRect mark = kit.colorRect("pvp-history-mark-" + i);
+            mark.size(HISTORY_MARK_SIZE, HISTORY_MARK_SIZE);
+            mark.shape(ColorRect.Shape.CIRCLE);
+            row.add(path);
+            row.add(letter);
+            row.add(mark);
+            row.expand(path);
             historyList.add(row);
-            historyRows.add(row);
+            historyRows.add(new HistoryRow(row, path, letter, mark));
         }
         history.add(historyList);
         skin.add(history);
@@ -435,17 +456,33 @@ public final class PvpChromeUi {
         leaves.guesses.visible(!model.guessesLeftLine().isEmpty());
         leaves.linger.text(model.lingerLine());
         leaves.linger.visible(!model.lingerLine().isEmpty());
-        List<String> rows = model.historyLines();
-        boolean showHistory = !rows.isEmpty() && model.historyMode != HistoryMode.BLIND;
+        List<ObservedShot> shots = model.fireLog;
+        boolean showHistory = !shots.isEmpty() && model.historyMode != HistoryMode.BLIND;
         leaves.history.visible(showHistory);
         for (int i = 0; i < leaves.historyRows.size(); i++) {
-            Label row = leaves.historyRows.get(i);
-            if (showHistory && i < rows.size()) {
-                row.text(rows.get(i));
-                row.visible(true);
+            HistoryRow row = leaves.historyRows.get(i);
+            if (showHistory && i < shots.size()) {
+                ObservedShot shot = shots.get(i);
+                boolean absorb = shot.exitPort() == null;
+                row.path.text(historyPath(shot));
+                row.letter.text(historyLetter(model.palette, shot));
+                row.path.visible(true);
+                row.letter.visible(true);
+                if (absorb) {
+                    row.mark.visible(false);
+                } else {
+                    float[] rgba = model.palette.rgba(shot.colorMask());
+                    row.mark.color(rgba[0], rgba[1], rgba[2], rgba[3]);
+                    row.mark.visible(true);
+                }
+                row.box.visible(true);
             } else {
-                row.text("");
-                row.visible(false);
+                row.path.text("");
+                row.letter.text("");
+                row.path.visible(false);
+                row.letter.visible(false);
+                row.mark.visible(false);
+                row.box.visible(false);
             }
         }
         leaves.ready.visible(setup);
@@ -475,6 +512,22 @@ public final class PvpChromeUi {
         if (ended) {
             leaves.actions.visible(false);
         }
+    }
+
+    static String historyPath(ObservedShot shot) {
+        String exit = shot.exitPort() == null ? "ABSORB" : shot.exitPort().toString();
+        return shot.entryPort() + " → " + exit;
+    }
+
+    static String historyLetter(OrbColorPalette palette, ObservedShot shot) {
+        if (shot.exitPort() == null) {
+            return LABEL_HISTORY_ABSORB;
+        }
+        String name = palette.label(shot.colorMask());
+        if (name == null || name.isEmpty()) {
+            return "";
+        }
+        return name.substring(0, 1).toUpperCase();
     }
 
     static String orbLabel(OrbColorPalette palette, int channel) {
@@ -1136,7 +1189,7 @@ public final class PvpChromeUi {
         public final Label guesses;
         public final Label linger;
         public final Scroll history;
-        public final List<Label> historyRows;
+        public final List<HistoryRow> historyRows;
         public final HBox actions;
         public final HBox tray;
         public final Button leave;
@@ -1162,7 +1215,7 @@ public final class PvpChromeUi {
                 Label guesses,
                 Label linger,
                 Scroll history,
-                List<Label> historyRows,
+                List<HistoryRow> historyRows,
                 HBox actions,
                 HBox tray,
                 Button leave,
@@ -1199,6 +1252,21 @@ public final class PvpChromeUi {
             this.trayOrb3 = trayOrb3;
             this.trayForward = trayForward;
             this.trayBack = trayBack;
+        }
+    }
+
+    /** Retained Full / Last 3 history row: path, letter, and circular color mark. */
+    public static final class HistoryRow {
+        public final HBox box;
+        public final Label path;
+        public final Label letter;
+        public final ColorRect mark;
+
+        HistoryRow(HBox box, Label path, Label letter, ColorRect mark) {
+            this.box = box;
+            this.path = path;
+            this.letter = letter;
+            this.mark = mark;
         }
     }
 }

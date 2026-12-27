@@ -8,6 +8,7 @@ import io.github.worldsmiths.core.ui.Insets;
 import io.github.worldsmiths.core.ui.UiBounds;
 import io.github.worldsmiths.core.ui.UiHit;
 import io.github.worldsmiths.core.ui.UiKit;
+import io.github.worldsmiths.core.ui.UiNode;
 import io.github.worldsmiths.core.ui.UiPointers;
 import io.github.worldsmiths.prismatrix.PlayMetrics;
 import java.util.HashMap;
@@ -56,8 +57,8 @@ public final class PvpChromeController {
 
     /**
      * Builds chrome once, then applies {@code model} in place: {@code Label.text}, {@code
-     * Button.enabled}, tray letters / icons / selected, and {@code UiNode.visible}. Does not {@code
-     * kit.clear()} on HUD, phase, or tray changes.
+     * ColorRect.color}, {@code Button.enabled}, tray letters / icons / selected, history rows, and
+     * {@code UiNode.visible}. Does not {@code kit.clear()} on HUD, phase, history, or tray changes.
      */
     public void sync(PvpChromeUi.Model model) {
         if (model == null) {
@@ -88,6 +89,26 @@ public final class PvpChromeController {
         }
         layoutAnchored();
         return button(leafId).bounds();
+    }
+
+    /** Retained composed history row. */
+    public PvpChromeUi.HistoryRow historyRow(int index) {
+        if (leaves == null) {
+            throw new IllegalStateException("pvp chrome not built");
+        }
+        if (index < 0 || index >= leaves.historyRows.size()) {
+            throw new IllegalArgumentException("history row index out of range: " + index);
+        }
+        return leaves.historyRows.get(index);
+    }
+
+    /** Retained history Scroll after layout. */
+    public UiBounds historyBounds() {
+        layoutAnchored();
+        if (leaves == null) {
+            throw new IllegalStateException("pvp chrome not built");
+        }
+        return leaves.history.bounds();
     }
 
     /** Retained chrome Button for the given tap id. */
@@ -155,7 +176,28 @@ public final class PvpChromeController {
                 return true;
             }
         }
+        if (leaves != null) {
+            if (hitsNode(leaves.history, x, y)
+                    || hitsNode(leaves.top, x, y)
+                    || hitsNode(leaves.bottom, x, y)) {
+                return true;
+            }
+            for (int i = 0; i < leaves.historyRows.size(); i++) {
+                PvpChromeUi.HistoryRow row = leaves.historyRows.get(i);
+                if (row.box.visible() && hitsNode(row.mark, x, y)) {
+                    return true;
+                }
+            }
+        }
         return false;
+    }
+
+    private static boolean hitsNode(UiNode node, float x, float y) {
+        if (node == null || !node.visible()) {
+            return false;
+        }
+        UiBounds bounds = node.bounds();
+        return bounds != null && bounds.contains(x, y);
     }
 
     public void clear() {

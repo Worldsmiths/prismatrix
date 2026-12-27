@@ -173,23 +173,46 @@ class PvpPresentationTest {
         playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 0, 8));
         playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 1, 8));
 
-        java.util.List<String> rows = presentation.chromeModel().historyLines();
+        PvpChromeController chrome = attachHistoryChrome(presentation, services);
+        chrome.sync(presentation.chromeModel());
         assertTrue(
                 presentation.chromeModel().lingerLine().isEmpty(),
                 "Full history after Continue must not keep a leftover linger line: "
                         + presentation.chromeModel().lingerLine());
-        assertTrue(rows.size() == 2, "Full history must list every own shot, got " + rows);
-        assertTrue(rows.get(0).contains("T0"), rows.get(0));
-        assertTrue(rows.get(1).contains("T1"), rows.get(1));
-        String color0 =
-                presentation.colorPalette().label(kernel.seat(SeatId.A).fireLog().get(0).colorMask());
-        assertTrue(rows.get(0).contains(color0), "own shot missing color: " + rows.get(0));
+        assertTrue(chrome.historyRow(0).box.visible(), "Full history must list the first own shot");
+        assertTrue(chrome.historyRow(1).box.visible(), "Full history must list every own shot");
+        assertFalse(chrome.historyRow(2).box.visible(), "Full history must list own shots only");
+        assertTrue(
+                chrome.historyRow(0).path.text().contains("T0"),
+                chrome.historyRow(0).path.text());
+        assertTrue(
+                chrome.historyRow(1).path.text().contains("T1"),
+                chrome.historyRow(1).path.text());
+        ObservedShot shot0 = kernel.seat(SeatId.A).fireLog().get(0);
+        String color0 = presentation.colorPalette().label(shot0.colorMask());
+        String letter0 = color0.substring(0, 1).toUpperCase();
+        assertTrue(
+                letter0.equals(chrome.historyRow(0).letter.text()),
+                "own shot missing letter for " + color0 + ": " + chrome.historyRow(0).letter.text());
+        assertTrue(
+                chrome.historyRow(0).mark.visible(),
+                "own shot missing color mark");
         assertTrue(
                 kernel.seat(SeatId.B).fireLog().size() >= 1,
                 "opponent should have Fired so the HUD filter is meaningful");
         assertTrue(
-                rows.size() == kernel.seat(SeatId.A).fireLog().size(),
+                visibleHistoryRows(chrome) == kernel.seat(SeatId.A).fireLog().size(),
                 "history must match own log size, not the opponent log");
+        String opponentPath =
+                kernel.seat(SeatId.B).fireLog().get(0).entryPort()
+                        + " → "
+                        + (kernel.seat(SeatId.B).fireLog().get(0).exitPort() == null
+                                ? "ABSORB"
+                                : kernel.seat(SeatId.B).fireLog().get(0).exitPort().toString());
+        assertFalse(
+                opponentPath.equals(chrome.historyRow(0).path.text())
+                        || opponentPath.equals(chrome.historyRow(1).path.text()),
+                "opponent log must stay hidden");
     }
 
     @Test
@@ -211,14 +234,22 @@ class PvpPresentationTest {
         playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 2, 8));
         playHumanFireAndReturn(presentation, services, Port.of(Port.Side.T, 3, 8));
 
-        java.util.List<String> rows = presentation.chromeModel().historyLines();
+        PvpChromeController chrome = attachHistoryChrome(presentation, services);
+        chrome.sync(presentation.chromeModel());
         assertTrue(
                 presentation.chromeModel().lingerLine().isEmpty(),
                 "Last 3 after Continue must not keep a leftover linger line: "
                         + presentation.chromeModel().lingerLine());
-        assertTrue(rows.size() == 3, "Last 3 must keep three own shots, got " + rows);
-        assertTrue(rows.get(0).contains("T1"), rows.get(0));
-        assertTrue(rows.get(2).contains("T3"), rows.get(2));
+        assertTrue(
+                visibleHistoryRows(chrome) == 3,
+                "Last 3 must keep three own shot rows, got " + visibleHistoryRows(chrome));
+        assertTrue(
+                chrome.historyRow(0).path.text().contains("T1"),
+                chrome.historyRow(0).path.text());
+        assertTrue(
+                chrome.historyRow(2).path.text().contains("T3"),
+                chrome.historyRow(2).path.text());
+        assertFalse(chrome.historyRow(3).box.visible(), "Last 3 must keep only three rows");
         assertTrue(kernel.seat(SeatId.A).fireLog().size() == 4, "kernel log stays complete");
     }
 
@@ -847,6 +878,29 @@ class PvpPresentationTest {
         FakeEngineServices services = new FakeEngineServices();
         PrismatrixTheme.seedFakeTextures(services.textures());
         return services;
+    }
+
+    private static PvpChromeController attachHistoryChrome(
+            PvpPresentation presentation, FakeEngineServices services) {
+        services.graphics().setSize(360, 640);
+        services.viewport().onWindowResize(360, 640);
+        services.ui().putFont("fonts/hud.fnt");
+        io.github.worldsmiths.core.Font font = services.ui().createFont("fonts/hud.fnt");
+        PvpChromeController chrome =
+                new PvpChromeController(services.uiKit(), font);
+        chrome.setViewport(360, 640);
+        presentation.attachChrome(chrome);
+        return chrome;
+    }
+
+    private static int visibleHistoryRows(PvpChromeController chrome) {
+        int count = 0;
+        for (int i = 0; i < PvpChromeUi.HISTORY_ROW_CAP; i++) {
+            if (chrome.historyRow(i).box.visible()) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static boolean containsKind(

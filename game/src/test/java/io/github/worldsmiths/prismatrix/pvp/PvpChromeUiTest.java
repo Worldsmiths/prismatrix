@@ -427,6 +427,350 @@ class PvpChromeUiTest {
     }
 
     @Test
+    void fullHistoryRowsComposePathLetterAndCircleMark() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.FULL);
+        presentation.update(services.input(), 360, 640, services.viewport());
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 0, 8));
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 1, 8));
+
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        ObservedShot shot0 = kernel.seat(SeatId.A).fireLog().get(0);
+        ObservedShot shot1 = kernel.seat(SeatId.A).fireLog().get(1);
+        String path0 = historyPath(shot0);
+        String path1 = historyPath(shot1);
+        String letter0 = historyLetter(presentation.colorPalette(), shot0);
+        String letter1 = historyLetter(presentation.colorPalette(), shot1);
+
+        assertTrue(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, "pvp-history-path-0"),
+                "history row must keep a path Label");
+        assertTrue(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, "pvp-history-letter-0"),
+                "history row must keep a letter Label");
+        assertTrue(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, "pvp-history-mark-0"),
+                "history row must keep a CIRCLE ColorRect mark");
+        assertTrue(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, "pvp-history-path-1"),
+                "second own shot must keep a path Label");
+        assertEquals(path0, chrome.historyRow(0).path.text(), "own shot path");
+        assertEquals(path1, chrome.historyRow(1).path.text(), "own shot path");
+        assertEquals(letter0, chrome.historyRow(0).letter.text(), "own shot letter");
+        assertEquals(letter1, chrome.historyRow(1).letter.text(), "own shot letter");
+        assertTrue(chrome.historyRow(0).mark.visible(), "own shot must show the color mark");
+        assertTrue(chrome.historyRow(1).mark.visible(), "own shot must show the color mark");
+        assertTrue(containsDrawn(services.ui(), path0), "own shot path missing: " + path0);
+        assertTrue(containsDrawn(services.ui(), path1), "own shot path missing: " + path1);
+        assertTrue(containsDrawn(services.ui(), letter0), "own shot letter missing: " + letter0);
+        assertTrue(containsDrawn(services.ui(), letter1), "own shot letter missing: " + letter1);
+        assertTrue(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.DRAW_COLOR_RECT, "pvp-history-mark-0"),
+                "own shot must paint a ColorRect mark");
+        FakeUiKit.Command markLayout = lastLayout(uiKit.commands(), "pvp-history-mark-0");
+        assertNotNull(markLayout, "history color mark must be laid out");
+        assertEquals(markLayout.width, markLayout.height, 0.01f, "CIRCLE mark needs equal width and height");
+
+        FakeUiKit.Command row0 = lastLayout(uiKit.commands(), "pvp-history-row-0");
+        assertNotNull(row0, "history row 0 must be laid out");
+        assertTrue(row0.x >= 0f, "history row must stay inside the overlay, x=" + row0.x);
+        assertTrue(
+                row0.x + row0.width <= 360f + 0.5f,
+                "history row must stay inside the 360-wide overlay, right="
+                        + (row0.x + row0.width));
+
+        assertTrue(
+                kernel.seat(SeatId.B).fireLog().size() >= 1,
+                "opponent should have Fired so the HUD filter is meaningful");
+        assertTrue(
+                !containsDrawn(services.ui(), historyPath(kernel.seat(SeatId.B).fireLog().get(0))),
+                "opponent log must stay hidden");
+        assertEquals(2, kernel.seat(SeatId.A).fireLog().size());
+        assertFalse(chrome.historyRow(2).box.visible(), "Full history must list own shots only");
+        assertTrue(
+                !historyPath(kernel.seat(SeatId.B).fireLog().get(0))
+                        .equals(chrome.historyRow(0).path.text()),
+                "opponent log must stay hidden");
+    }
+
+    @Test
+    void absorbHistoryRowHidesTheMarkOrShowsADash() {
+        PvpChromeUi.Model model =
+                new PvpChromeUi.Model(
+                        PvpPresentation.UiPhase.OWN_TURN,
+                        null,
+                        null,
+                        java.util.Collections.singletonList(
+                                new ObservedShot(Port.of(Port.Side.T, 1, 8), null, 0)),
+                        null,
+                        null,
+                        false,
+                        false,
+                        true,
+                        true,
+                        true,
+                        OrbColorPalette.defaultPalette());
+        chrome.setViewport(360, 640);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        PvpChromeUi.HistoryRow row = chrome.historyRow(0);
+        assertEquals("T1 → ABSORB", row.path.text());
+        assertTrue(
+                "—".equals(row.letter.text()) || !row.mark.visible(),
+                "absorb row must hide the mark or show a dash, letter="
+                        + row.letter.text()
+                        + " markVisible="
+                        + row.mark.visible());
+        assertFalse(row.mark.visible(), "absorb row must hide the color mark");
+        assertEquals("—", row.letter.text(), "absorb row must show a dash");
+    }
+
+    @Test
+    void sourceWhiteHistoryLetterIsW() {
+        PvpChromeUi.Model model =
+                new PvpChromeUi.Model(
+                        PvpPresentation.UiPhase.OWN_TURN,
+                        null,
+                        null,
+                        java.util.Collections.singletonList(
+                                new ObservedShot(
+                                        Port.of(Port.Side.T, 0, 8),
+                                        Port.of(Port.Side.B, 0, 8),
+                                        0)),
+                        null,
+                        null,
+                        false,
+                        false,
+                        true,
+                        true,
+                        true,
+                        OrbColorPalette.defaultPalette());
+        chrome.setViewport(360, 640);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals("W", chrome.historyRow(0).letter.text(), "source white letter must be W");
+        assertTrue(chrome.historyRow(0).mark.visible(), "source white must keep the color mark");
+    }
+
+    @Test
+    void historyRowsUpdateInPlaceWithoutRebuilding() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.FULL);
+        presentation.update(services.input(), 360, 640, services.viewport());
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 0, 8));
+
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model first = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, first);
+        chrome.sync(first);
+        chrome.draw(services.draw2d(), font);
+        String firstPath = chrome.historyRow(0).path.text();
+        assertTrue(chrome.historyRow(0).box.visible());
+
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 1, 8));
+        PvpChromeUi.Model second = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, second);
+        uiKit.clearCommands();
+        chrome.sync(second);
+        chrome.draw(services.draw2d(), font);
+
+        assertFalse(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.CREATE, "pvp-history-path-0"),
+                "history rows must update in place");
+        assertFalse(
+                contains(uiKit.commands(), FakeUiKit.Command.Kind.DISPOSE, "pvp-history-row-0"),
+                "a later shot must not rebuild the retained history tree");
+        assertEquals(firstPath, chrome.historyRow(0).path.text());
+        assertTrue(chrome.historyRow(1).box.visible(), "second own shot must appear on the retained row");
+        assertEquals(PvpChromeUi.HISTORY_ROW_CAP, 64);
+    }
+
+    @Test
+    void last3HistoryKeepsThreeComposedRows() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.LAST_3);
+        presentation.update(services.input(), 360, 640, services.viewport());
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 0, 8));
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 1, 8));
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 2, 8));
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 3, 8));
+
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertTrue(chrome.historyRow(0).box.visible(), "Last 3 must keep the oldest retained row");
+        assertTrue(chrome.historyRow(1).box.visible(), "Last 3 must keep three rows");
+        assertTrue(chrome.historyRow(2).box.visible(), "Last 3 must keep three rows");
+        assertFalse(chrome.historyRow(3).box.visible(), "Last 3 must drop older composed rows");
+        assertTrue(chrome.historyRow(0).path.text().contains("T1"), chrome.historyRow(0).path.text());
+        assertTrue(chrome.historyRow(2).path.text().contains("T3"), chrome.historyRow(2).path.text());
+        assertTrue(chrome.historyRow(0).mark.visible(), "Last 3 row must keep the color mark");
+        assertEquals(4, kernel.seat(SeatId.A).fireLog().size());
+    }
+
+    @Test
+    void blindHistoryHidesComposedRowsWhileLingerStillShowsTheShot() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.BLIND);
+        presentation.update(services.input(), 360, 640, services.viewport());
+        Port entry = Port.of(Port.Side.T, 0, 8);
+        assertTrue(presentation.fireAsHuman(entry).accepted());
+
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertFalse(chrome.historyRow(0).box.visible(), "Blind must hide the persistent log");
+        FakeUiKit.Command history = lastLayout(uiKit.commands(), PvpChromeUi.ID_HISTORY);
+        assertTrue(
+                history == null || history.height <= 0f,
+                "Blind must hide the history Scroll");
+        String linger = presentation.chromeModel().lingerLine();
+        assertTrue(linger.contains(entry.toString()), "Blind linger missing entry: " + linger);
+        FireObservation hud = presentation.lastFirerHud();
+        String exitLabel = hud.exitPort() == null ? "ABSORB" : hud.exitPort().toString();
+        assertTrue(linger.contains(exitLabel), "Blind linger missing exit: " + linger);
+        assertTrue(
+                linger.contains(presentation.colorPalette().label(hud.colorMask())),
+                "Blind linger missing color: " + linger);
+        assertTrue(containsDrawn(services.ui(), linger), "Blind linger must still paint: " + linger);
+    }
+
+    @Test
+    void historyOrDockTapDoesNotPickABoardCellOrPort() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.FULL);
+        services.graphics().setSize(360, 640);
+        services.viewport().onWindowResize(360, 640);
+        presentation.update(services.input(), 360, 640, services.viewport());
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 0, 8));
+        presentation.clearPractice();
+        fillClassicDeduction(presentation);
+
+        chrome.setViewport(360, 640);
+        PvpChromeUi.Model model = chromeModel(presentation, false, true, true);
+        seedStatusLine(uiKit, model);
+        chrome.sync(model);
+        presentation.attachChrome(chrome);
+        chrome.draw(services.draw2d(), font);
+
+        services.d3()
+                .seedPickRay(
+                        new io.github.worldsmiths.core.d3.Ray(
+                                new io.github.worldsmiths.core.d3.Vec3(
+                                        io.github.worldsmiths.prismatrix.puzzle.BoardPlane.cellCenterX(0),
+                                        10f,
+                                        io.github.worldsmiths.prismatrix.puzzle.BoardPlane.portEdgeZ(
+                                                Port.of(Port.Side.T, 0, 8), 8)
+                                                - 0.4f),
+                                new io.github.worldsmiths.core.d3.Vec3(0f, -1f, 0f)));
+
+        int mirrorsBefore = presentation.deductionBoard().remainingMirrors();
+        assertTrue(
+                presentation.selectedPort() == null,
+                "start with no selected port, got " + presentation.selectedPort());
+
+        UiBounds history = chrome.historyBounds();
+        assertNotNull(history, "Full history Scroll must be laid out");
+        tapPointAndPoll(presentation, history.centerX(), history.centerY());
+        assertTrue(
+                presentation.selectedPort() == null,
+                "history tap must not select a port, got " + presentation.selectedPort());
+        assertEquals(
+                mirrorsBefore,
+                presentation.deductionBoard().remainingMirrors(),
+                "history tap must not pick a board cell");
+
+        UiBounds mark = chrome.historyRow(0).mark.bounds();
+        assertNotNull(mark, "color mark must be laid out");
+        tapPointAndPoll(presentation, mark.centerX(), mark.centerY());
+        assertTrue(
+                presentation.selectedPort() == null,
+                "color mark tap must count as chrome, got " + presentation.selectedPort());
+        assertEquals(
+                mirrorsBefore,
+                presentation.deductionBoard().remainingMirrors(),
+                "color mark tap must not pick a board cell");
+        assertFalse(
+                containsActivatedHit(uiKit.commands(), chrome.historyRow(0).mark.id()),
+                "ColorRect hits are non-activating");
+
+        UiBounds top = chrome.dockBounds(PvpChromeUi.ID_TOP);
+        tapPointAndPoll(presentation, top.centerX(), top.y + 4f);
+        assertTrue(
+                presentation.selectedPort() == null,
+                "TOP dock tap must not select a port, got " + presentation.selectedPort());
+        assertEquals(
+                mirrorsBefore,
+                presentation.deductionBoard().remainingMirrors(),
+                "TOP dock tap must not pick a board cell");
+
+        UiBounds bottom = chrome.dockBounds(PvpChromeUi.ID_BOTTOM);
+        tapPointAndPoll(presentation, bottom.x + 4f, bottom.centerY());
+        assertTrue(
+                presentation.selectedPort() == null,
+                "BOTTOM dock tap must not select a port, got " + presentation.selectedPort());
+        assertEquals(
+                mirrorsBefore,
+                presentation.deductionBoard().remainingMirrors(),
+                "BOTTOM dock tap must not pick a board cell");
+    }
+
+    @Test
     void setupTrayAndReadySitAtBottomCenterOnPhoneLogicalSize() {
         chrome.setViewport(360, 640);
         PvpChromeUi.Model model =
@@ -521,11 +865,47 @@ class PvpChromeUiTest {
                 "HIT pvp-guess activated");
     }
 
+    private void playHumanFireAndReturn(PvpPresentation presentation, Port entry) {
+        assertTrue(presentation.fireAsHuman(entry).accepted());
+        presentation.continueLinger();
+        for (int i = 0; i < 80; i++) {
+            if (presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN) {
+                return;
+            }
+            if (presentation.uiPhase() == PvpPresentation.UiPhase.INCOMING_FIRE
+                    || presentation.uiPhase() == PvpPresentation.UiPhase.FIRE_RESULT) {
+                presentation.continueLinger();
+            }
+            presentation.update(services.input(), 360, 640, services.viewport());
+        }
+        assertTrue(
+                presentation.uiPhase() == PvpPresentation.UiPhase.OWN_TURN,
+                "expected own turn after Fire cycle, was " + presentation.uiPhase());
+    }
+
+    private static String historyPath(ObservedShot shot) {
+        String exit = shot.exitPort() == null ? "ABSORB" : shot.exitPort().toString();
+        return shot.entryPort() + " → " + exit;
+    }
+
+    private static String historyLetter(OrbColorPalette palette, ObservedShot shot) {
+        if (shot.exitPort() == null) {
+            return "—";
+        }
+        String name = palette.label(shot.colorMask());
+        return name.substring(0, 1).toUpperCase();
+    }
+
     private void tapLeafAndPoll(PvpPresentation presentation, String leafId) {
         chrome.draw(services.draw2d(), font);
         UiBounds bounds = chrome.buttonBounds(leafId);
+        tapPointAndPoll(presentation, bounds.centerX(), bounds.centerY());
+    }
+
+    private void tapPointAndPoll(PvpPresentation presentation, float x, float y) {
+        chrome.draw(services.draw2d(), font);
         FakeInput input = services.input();
-        input.tap((int) bounds.centerX(), (int) bounds.centerY());
+        input.tap((int) x, (int) y);
         presentation.pollChromeAndBoard(input, services.viewport());
         input.beginFrame();
         input.release();
