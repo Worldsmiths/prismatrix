@@ -43,7 +43,7 @@ public final class PvpChromeUi {
     public static final String ID_HISTORY_LIST = "pvp-history-list";
     public static final String ID_ACTIONS = "pvp-actions";
     public static final String ID_TRAY = "pvp-tray";
-    public static final int HISTORY_VIEW_HEIGHT = 56;
+    public static final int HISTORY_VIEW_HEIGHT = 84;
     public static final int HISTORY_ROW_CAP = 64;
     public static final float HISTORY_MARK_SIZE = 12f;
     public static final String LABEL_HISTORY_ABSORB = "—";
