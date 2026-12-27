@@ -13,7 +13,7 @@ concurrency:
 
 env:
   # Pin: Worldsmiths HEAD with RadioGroup, safeInsets, and retained UiKit session
-  WORLDSMITHS_ENGINE_REF: 8bf8ee55a05dd8d221bf50cce36eab0e1f21e349
+  WORLDSMITHS_ENGINE_REF: 288e5614a17abcd026efcdb28345e3482b6e82fa
   WORLDSMITHS_ENGINE_ROOT: ${{ github.workspace }}/engine
 
 jobs:
