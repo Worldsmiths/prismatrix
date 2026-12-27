@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.worldsmiths.core.FakeDraw2D;
 import io.github.worldsmiths.core.FakeEngineServices;
 import io.github.worldsmiths.core.FakeInput;
 import io.github.worldsmiths.core.Font;
@@ -17,6 +18,7 @@ import io.github.worldsmiths.prismatrix.optics.PieceType;
 import io.github.worldsmiths.prismatrix.optics.Port;
 import io.github.worldsmiths.prismatrix.puzzle.PlacementBoard;
 import java.util.Collections;
+import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
@@ -167,6 +169,108 @@ class PvpResultTest {
                 null,
                 presentation.secretBoard().pieceAt(0, 1),
                 "opponent secret must stay hidden after the result");
+    }
+
+    @Test
+    void resultModalKeepsYourDeductionBoardReadableOn360x640() {
+        FakeEngineServices services = fakeServices();
+        services.graphics().setSize(360, 640);
+        services.viewport().onWindowResize(360, 640);
+        services.ui().putFont("fonts/hud.fnt");
+        Font font = services.ui().createFont("fonts/hud.fnt");
+        FakeUiKit uiKit = services.uiKit();
+        PvpChromeUi.seedFakeMeasures(uiKit, seedEndedModel());
+
+        MatchKernel kernel = playingKernelHumanFirst(classicBoard(), classicBoard());
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.update(services.input(), 360, 640, services.viewport());
+        fillClassicDeduction(presentation);
+        FakeInput input = services.input();
+        input.setKeyDown(Key.G, true);
+        presentation.update(input, 360, 640, services.viewport());
+
+        PvpChromeController chrome = new PvpChromeController(uiKit, font);
+        chrome.setViewport(360, 640);
+        chrome.sync(presentation.chromeModel());
+        uiKit.clearCommands();
+        services.draw2d().clear();
+        chrome.draw(services.draw2d(), font);
+
+        assertDeductionBoardReadableWithResult(services, uiKit, chrome, presentation);
+    }
+
+    @Test
+    void loseAfterLingerKeepsYourDeductionBoardReadableOn360x640() {
+        FakeEngineServices services = fakeServices();
+        services.graphics().setSize(360, 640);
+        services.viewport().onWindowResize(360, 640);
+        services.ui().putFont("fonts/hud.fnt");
+        Font font = services.ui().createFont("fonts/hud.fnt");
+        FakeUiKit uiKit = services.uiKit();
+        PvpChromeUi.seedFakeMeasures(uiKit, seedEndedModel());
+
+        MatchKernel kernel = playingKernelAiFirst(classicBoard(), classicBoard());
+        AiPolicy guesser =
+                new AiPolicy() {
+                    @Override
+                    public BoardState proposeSetup(MatchRules rules, Random random) {
+                        return classicBoard();
+                    }
+
+                    @Override
+                    public AiAction decide(MatchView view, Random random) {
+                        return AiAction.guess(classicBoard());
+                    }
+                };
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, guesser, services.d3(), new Random(1));
+        advanceAiTurn(presentation, services);
+        assertEquals(PvpPresentation.UiPhase.AI_GUESS_LINGER, presentation.uiPhase());
+        presentation.continueLinger();
+        presentation.update(services.input(), 360, 640, services.viewport());
+
+        PvpChromeController chrome = new PvpChromeController(uiKit, font);
+        chrome.setViewport(360, 640);
+        chrome.sync(presentation.chromeModel());
+        uiKit.clearCommands();
+        services.draw2d().clear();
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals("You lose", presentation.chromeModel().resultTitle());
+        assertDeductionBoardReadableWithResult(services, uiKit, chrome, presentation);
+    }
+
+    @Test
+    void forfeitResultKeepsYourDeductionBoardReadableOn360x640() {
+        FakeEngineServices services = fakeServices();
+        services.graphics().setSize(360, 640);
+        services.viewport().onWindowResize(360, 640);
+        services.ui().putFont("fonts/hud.fnt");
+        Font font = services.ui().createFont("fonts/hud.fnt");
+        FakeUiKit uiKit = services.uiKit();
+        PvpChromeUi.seedFakeMeasures(uiKit, seedEndedModel());
+
+        MatchRules rules = MatchRules.builder().setupSeconds(Integer.valueOf(30)).build();
+        MatchKernel kernel = new MatchKernel(rules, new Random(1));
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel, SeatId.A, SeatId.B, idleAi(), services.d3(), new Random(1));
+        presentation.updateTimers(30f);
+        presentation.update(services.input(), 360, 640, services.viewport());
+
+        PvpChromeController chrome = new PvpChromeController(uiKit, font);
+        chrome.setViewport(360, 640);
+        chrome.sync(presentation.chromeModel());
+        uiKit.clearCommands();
+        services.draw2d().clear();
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals("You lose", presentation.chromeModel().resultTitle());
+        assertEquals("Time forfeit · setup clock", presentation.chromeModel().resultReason());
+        assertDeductionBoardReadableWithResult(services, uiKit, chrome, presentation);
     }
 
     @Test
@@ -326,6 +430,128 @@ class PvpResultTest {
                 result.resultReason(),
                 "setup-clock forfeit must name the setup clock, was " + result.resultReason());
         assertTrue(result.resultOpen());
+    }
+
+    private static void assertDeductionBoardReadableWithResult(
+            FakeEngineServices services,
+            FakeUiKit uiKit,
+            PvpChromeController chrome,
+            PvpPresentation presentation) {
+        assertEquals(PvpPresentation.UiPhase.ENDED, presentation.uiPhase());
+        assertTrue(presentation.chromeModel().resultOpen(), "result modal must be open");
+        assertTrue(
+                drewFullViewportScrim(services.draw2d().commands(), 360f, 640f),
+                "result modal paints a full-viewport 0.45 scrim");
+
+        int modalAt =
+                lastDrawIndex(
+                        uiKit.commands(), FakeUiKit.Command.Kind.DRAW_MODAL, PvpChromeUi.ID_LEAVE_CONFIRM);
+        int titleAt =
+                lastDrawIndex(
+                        uiKit.commands(), FakeUiKit.Command.Kind.DRAW_LABEL, PvpChromeUi.ID_RESULT_TITLE);
+        assertTrue(modalAt >= 0, "result modal must paint");
+        assertTrue(titleAt > modalAt, "result title must paint after the scrim");
+
+        FakeUiKit.Command resultBody = lastLayout(uiKit.commands(), PvpChromeUi.ID_RESULT_BODY);
+        FakeUiKit.Command readable = lastLayout(uiKit.commands(), PvpChromeUi.ID_RESULT_DEDUCTION);
+        assertTrue(
+                readable != null,
+                "Your deduction board must be readable with the result, not only a BOTTOM label under the full-viewport scrim");
+        int captionAt =
+                lastDrawIndex(
+                        uiKit.commands(),
+                        FakeUiKit.Command.Kind.DRAW_LABEL,
+                        PvpChromeUi.ID_RESULT_DEDUCTION);
+        assertTrue(
+                captionAt > modalAt,
+                "Your deduction board must paint with the result after the scrim, captionDraw="
+                        + captionAt
+                        + " modalDraw="
+                        + modalAt);
+        assertTrue(resultBody != null, "result body must layout");
+        assertTrue(
+                readable.y >= resultBody.y - 0.5f
+                        && readable.y + readable.height <= resultBody.y + resultBody.height + 0.5f
+                        && readable.x >= resultBody.x - 0.5f
+                        && readable.x + readable.width <= resultBody.x + resultBody.width + 0.5f,
+                "Your deduction board must sit on the result body, caption="
+                        + readable.x
+                        + ","
+                        + readable.y
+                        + " "
+                        + readable.width
+                        + "x"
+                        + readable.height
+                        + " body="
+                        + resultBody.x
+                        + ","
+                        + resultBody.y
+                        + " "
+                        + resultBody.width
+                        + "x"
+                        + resultBody.height);
+        assertEquals(
+                PvpChromeUi.LABEL_DEDUCTION_BOARD,
+                chrome.label(PvpChromeUi.ID_RESULT_DEDUCTION).text(),
+                "result must name Your deduction board");
+        assertTrue(
+                chrome.label(PvpChromeUi.ID_RESULT_DEDUCTION).visible(),
+                "Your deduction board must stay visible while the result is open");
+
+        UiBounds rematch = chrome.buttonBounds(PvpChromeUi.ID_REMATCH);
+        UiBounds hub = chrome.buttonBounds(PvpChromeUi.ID_RESULT_HUB);
+        assertTrue(rematch != null && rematch.width > 0f, "Rematch must stay on the result modal");
+        assertTrue(hub != null && hub.width > 0f, "Hub must stay on the result modal");
+        assertEquals(
+                "ghost",
+                chrome.button(PvpChromeUi.ID_RESULT_HUB).variation(),
+                "result Hub must use ghost chrome");
+        assertEquals(
+                null,
+                presentation.secretBoard().pieceAt(0, 1),
+                "opponent secret must stay hidden after the result");
+    }
+
+    private static boolean drewFullViewportScrim(
+            List<FakeDraw2D.Command> commands, float width, float height) {
+        for (int i = 0; i < commands.size(); i++) {
+            FakeDraw2D.Command command = commands.get(i);
+            if (command.kind == FakeDraw2D.Command.Kind.RECT
+                    && Math.abs(command.x1) < 0.5f
+                    && Math.abs(command.y1) < 0.5f
+                    && Math.abs(command.x2 - width) < 0.5f
+                    && Math.abs(command.y2 - height) < 0.5f
+                    && command.r == 0f
+                    && command.g == 0f
+                    && command.b == 0f
+                    && Math.abs(command.alpha - 0.45f) < 0.01f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int lastDrawIndex(
+            List<FakeUiKit.Command> commands, FakeUiKit.Command.Kind kind, String id) {
+        int last = -1;
+        for (int i = 0; i < commands.size(); i++) {
+            FakeUiKit.Command command = commands.get(i);
+            if (command.kind == kind && id.equals(command.id)) {
+                last = i;
+            }
+        }
+        return last;
+    }
+
+    private static FakeUiKit.Command lastLayout(List<FakeUiKit.Command> commands, String id) {
+        FakeUiKit.Command last = null;
+        for (int i = 0; i < commands.size(); i++) {
+            FakeUiKit.Command command = commands.get(i);
+            if (command.kind == FakeUiKit.Command.Kind.LAYOUT && id.equals(command.id)) {
+                last = command;
+            }
+        }
+        return last;
     }
 
     private static PvpChromeUi.Model seedEndedModel() {

@@ -43,7 +43,7 @@ public final class PvpChromeUi {
     public static final String ID_HISTORY_LIST = "pvp-history-list";
     public static final String ID_ACTIONS = "pvp-actions";
     public static final String ID_TRAY = "pvp-tray";
-    public static final int HISTORY_VIEW_HEIGHT = 56;
+    public static final int HISTORY_VIEW_HEIGHT = 84;
     public static final int HISTORY_ROW_CAP = 64;
     public static final float HISTORY_MARK_SIZE = 12f;
     public static final String LABEL_HISTORY_ABSORB = "—";
@@ -61,6 +61,7 @@ public final class PvpChromeUi {
     public static final String ID_RESULT_BODY = "pvp-result-body";
     public static final String ID_RESULT_TITLE = "pvp-result-title";
     public static final String ID_RESULT_REASON = "pvp-result-reason";
+    public static final String ID_RESULT_DEDUCTION = "pvp-result-deduction";
     public static final String ID_RESULT_ROW = "pvp-result-row";
     public static final String LABEL_FORFEIT = "forfeit";
     public static final String LABEL_FORFEIT_MATCH_CLOCK = "Time forfeit · match clock";
@@ -368,8 +369,10 @@ public final class PvpChromeUi {
         VBox resultBody = kit.vbox(ID_RESULT_BODY);
         Label title = kit.label(ID_RESULT_TITLE, LABEL_YOU_WIN);
         Label reason = kit.label(ID_RESULT_REASON, LABEL_CORRECT_GUESS);
+        Label resultDeduction = kit.label(ID_RESULT_DEDUCTION, LABEL_DEDUCTION_BOARD);
         resultBody.add(title);
         resultBody.add(reason);
+        resultBody.add(resultDeduction);
         HBox resultRow = kit.hbox(ID_RESULT_ROW);
         Button rematch = kit.button(ID_REMATCH, LABEL_REMATCH);
         Button hub = kit.button(ID_RESULT_HUB, LABEL_HUB).variation("ghost");
@@ -384,7 +387,17 @@ public final class PvpChromeUi {
         resultBody.visible(false);
         modal.visible(false);
         return new ModalLeaves(
-                modal, leaveBody, leaveCopy, stay, leave, resultBody, title, reason, rematch, hub);
+                modal,
+                leaveBody,
+                leaveCopy,
+                stay,
+                leave,
+                resultBody,
+                title,
+                reason,
+                resultDeduction,
+                rematch,
+                hub);
     }
 
     /** One Modal slot for Confirm Leave. Call once per retained chrome tree. */
@@ -408,6 +421,8 @@ public final class PvpChromeUi {
         if (result) {
             leaves.title.text(model.resultTitle());
             leaves.reason.text(model.resultReason());
+            leaves.resultDeduction.text(LABEL_DEDUCTION_BOARD);
+            leaves.resultDeduction.visible(true);
         }
     }
 
@@ -432,6 +447,7 @@ public final class PvpChromeUi {
         public final VBox resultBody;
         public final Label title;
         public final Label reason;
+        public final Label resultDeduction;
         public final Button rematch;
         public final Button hub;
 
@@ -444,6 +460,7 @@ public final class PvpChromeUi {
                 VBox resultBody,
                 Label title,
                 Label reason,
+                Label resultDeduction,
                 Button rematch,
                 Button hub) {
             this.modal = modal;
@@ -454,6 +471,7 @@ public final class PvpChromeUi {
             this.resultBody = resultBody;
             this.title = title;
             this.reason = reason;
+            this.resultDeduction = resultDeduction;
             this.rematch = rematch;
             this.hub = hub;
         }
