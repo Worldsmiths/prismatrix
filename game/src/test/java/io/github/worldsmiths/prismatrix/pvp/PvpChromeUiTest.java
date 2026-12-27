@@ -1044,6 +1044,100 @@ class PvpChromeUiTest {
     }
 
     @Test
+    void last3HistoryRowsAndMarksSitFullyInsideTopDockOnPhone() {
+        MatchKernel kernel = playingHumanFirst();
+        PvpPresentation presentation =
+                new PvpPresentation(
+                        kernel,
+                        SeatId.A,
+                        SeatId.B,
+                        idleAi(),
+                        services.d3(),
+                        new Random(1),
+                        HistoryMode.LAST_3);
+        presentation.update(services.input(), 360, 640, services.viewport());
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 0, 8));
+        playHumanFireAndReturn(presentation, Port.of(Port.Side.T, 1, 8));
+        assertTrue(presentation.fireAsHuman(Port.of(Port.Side.T, 2, 8)).accepted());
+        assertEquals(
+                PvpPresentation.UiPhase.FIRE_RESULT,
+                presentation.uiPhase(),
+                "headed Last 3 clip was observed on Your Fire");
+
+        PvpChromeUi.Model model = chromeModel(presentation, false, false, false);
+        seedStatusLine(uiKit, model);
+
+        // Logical 360x640 stays at uiScale 1, where C31's 84px viewport already fits Fake rows.
+        // Headed QA ran a maximized overlay, so width/360 raises uiScale and Last 3 clips.
+        assertLast3RowsAndMarksInsideTop(model, 360, 640);
+        assertLast3RowsAndMarksInsideTop(model, 1080, 1920);
+        assertEquals(3, kernel.seat(SeatId.A).fireLog().size());
+    }
+
+    private void assertLast3RowsAndMarksInsideTop(
+            PvpChromeUi.Model model, int overlayW, int overlayH) {
+        chrome.setViewport(overlayW, overlayH);
+        chrome.sync(model);
+        chrome.draw(services.draw2d(), font);
+
+        assertEquals("Your Fire", model.phaseLine(), "status must match live Your Fire");
+        assertTrue(
+                model.starterLine().equals("You start") || model.starterLine().equals("Opponent starts"),
+                "starter must be visible in live play, starter=" + model.starterLine());
+        assertTrue(
+                containsDrawn(services.ui(), model.phaseLine()),
+                "status must paint: " + model.phaseLine());
+        assertTrue(
+                containsDrawn(services.ui(), model.starterLine()),
+                "starter must paint: " + model.starterLine());
+        assertTrue(
+                model.practicePort != null
+                        && containsDrawn(services.ui(), PvpChromeUi.PRACTICE_LABEL),
+                "Practice pill was visible on headed Last 3 Fire");
+        assertTrue(
+                !model.lingerLine().isEmpty() && containsDrawn(services.ui(), model.lingerLine()),
+                "linger line was visible on headed Last 3 Fire: " + model.lingerLine());
+
+        UiBounds top = chrome.dockBounds(PvpChromeUi.ID_TOP);
+        UiBounds history = chrome.historyBounds();
+        assertNotNull(top, "TOP dock must be laid out");
+        assertNotNull(history, "Last 3 history Scroll must be laid out");
+        assertTrue(chrome.historyRow(0).box.visible(), "Last 3 must keep three composed rows");
+        assertTrue(chrome.historyRow(1).box.visible(), "Last 3 must keep three composed rows");
+        assertTrue(chrome.historyRow(2).box.visible(), "Last 3 must keep three composed rows");
+        assertFalse(chrome.historyRow(3).box.visible(), "Last 3 must drop older composed rows");
+        assertFullyInsideTop(history, top, overlayW + "x" + overlayH + " Last 3 history Scroll");
+
+        int visibleMarks = 0;
+        for (int i = 0; i < 3; i++) {
+            PvpChromeUi.HistoryRow row = chrome.historyRow(i);
+            UiBounds box = row.box.bounds();
+            UiBounds path = row.path.bounds();
+            UiBounds letter = row.letter.bounds();
+            assertNotNull(box, "Last 3 row " + i + " must be laid out");
+            assertNotNull(path, "Last 3 row " + i + " path must be laid out");
+            assertNotNull(letter, "Last 3 row " + i + " letter must be laid out");
+            assertFullyInsideTop(box, top, overlayW + "x" + overlayH + " Last 3 row " + i + " box");
+            assertFullyInsideTop(path, top, overlayW + "x" + overlayH + " Last 3 row " + i + " path");
+            assertFullyInsideTop(
+                    letter, top, overlayW + "x" + overlayH + " Last 3 row " + i + " letter");
+            assertFullyInsideOverlay(
+                    box, overlayW, overlayH, overlayW + "x" + overlayH + " Last 3 row " + i + " box");
+            assertTrue(row.mark.visible(), "Last 3 row " + i + " must keep the CIRCLE mark");
+            UiBounds mark = row.mark.bounds();
+            assertNotNull(mark, "Last 3 row " + i + " mark must be laid out");
+            assertFullyInsideTop(mark, top, overlayW + "x" + overlayH + " Last 3 row " + i + " mark");
+            assertFullyInsideOverlay(
+                    mark,
+                    overlayW,
+                    overlayH,
+                    overlayW + "x" + overlayH + " Last 3 row " + i + " mark");
+            visibleMarks++;
+        }
+        assertEquals(3, visibleMarks, "Last 3 must keep three CIRCLE marks fully on-screen");
+    }
+
+    @Test
     void blindHistoryHidesComposedRowsWhileLingerStillShowsTheShot() {
         MatchKernel kernel = playingHumanFirst();
         PvpPresentation presentation =
@@ -1309,6 +1403,55 @@ class PvpChromeUiTest {
         input.beginFrame();
         input.release();
         presentation.pollChromeAndBoard(input, services.viewport());
+    }
+
+    private static void assertFullyInsideTop(UiBounds inner, UiBounds top, String what) {
+        float slack = 0.5f;
+        assertTrue(
+                inner.x + slack >= top.x,
+                what + " must sit fully inside TOP, left=" + inner.x + " topX=" + top.x);
+        assertTrue(
+                inner.y + slack >= top.y,
+                what + " must sit fully inside TOP, top=" + inner.y + " topY=" + top.y);
+        assertTrue(
+                inner.x + inner.width <= top.x + top.width + slack,
+                what
+                        + " must sit fully inside TOP, right="
+                        + (inner.x + inner.width)
+                        + " topRight="
+                        + (top.x + top.width));
+        assertTrue(
+                inner.y + inner.height <= top.y + top.height + slack,
+                what
+                        + " is clipped by the TOP dock, bottom="
+                        + (inner.y + inner.height)
+                        + " topBottom="
+                        + (top.y + top.height)
+                        + " innerH="
+                        + inner.height
+                        + " topH="
+                        + top.height);
+    }
+
+    private static void assertFullyInsideOverlay(
+            UiBounds inner, float overlayW, float overlayH, String what) {
+        float slack = 0.5f;
+        assertTrue(
+                inner.x + slack >= 0f,
+                what + " must sit fully inside the overlay, left=" + inner.x);
+        assertTrue(
+                inner.y + slack >= 0f,
+                what + " must sit fully inside the overlay, top=" + inner.y);
+        assertTrue(
+                inner.x + inner.width <= overlayW + slack,
+                what
+                        + " must sit fully inside the overlay, right="
+                        + (inner.x + inner.width));
+        assertTrue(
+                inner.y + inner.height <= overlayH + slack,
+                what
+                        + " must sit fully inside the overlay, bottom="
+                        + (inner.y + inner.height));
     }
 
     private static void assertFullyInsideHistory(UiBounds inner, UiBounds history, String what) {
