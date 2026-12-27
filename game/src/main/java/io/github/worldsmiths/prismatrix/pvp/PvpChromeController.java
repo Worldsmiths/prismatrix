@@ -255,6 +255,12 @@ public final class PvpChromeController {
         float scale = PlayMetrics.uiScale(viewportWidth);
         Insets safe = PlayMetrics.hostInsets(viewportInsets);
         kit.setViewport(viewportWidth, viewportHeight, safe, scale);
+        // Scroll layout uses requested viewportHeight as overlay pixels and does not
+        // multiply uiScale. Labels, pad, and gaps do scale, so Last 3 needs
+        // HISTORY_VIEW_HEIGHT * uiScale or later rows clip at the TOP dock.
+        if (leaves != null) {
+            leaves.history.viewportHeight(PvpChromeUi.HISTORY_VIEW_HEIGHT * scale);
+        }
         kit.layout();
     }
 

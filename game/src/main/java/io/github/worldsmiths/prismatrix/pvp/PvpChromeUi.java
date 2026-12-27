@@ -42,6 +42,11 @@ public final class PvpChromeUi {
     public static final String ID_HISTORY_LIST = "pvp-history-list";
     public static final String ID_ACTIONS = "pvp-actions";
     public static final String ID_TRAY = "pvp-tray";
+    /**
+     * Logical Last 3 / Full history viewport at uiScale 1. Overlay layout must apply
+     * {@code HISTORY_VIEW_HEIGHT * uiScale} because Scroll uses the requested height as
+     * overlay pixels. 84 fits pad(4) plus three composed rows and the two 8px VBox gaps.
+     */
     public static final int HISTORY_VIEW_HEIGHT = 84;
     public static final int HISTORY_ROW_CAP = 64;
     public static final float HISTORY_MARK_SIZE = 12f;
@@ -231,6 +236,8 @@ public final class PvpChromeUi {
         Label linger = kit.label(ID_HUD_LINGER, model.lingerLine());
         skin.add(linger);
         Scroll history = kit.scroll(ID_HISTORY);
+        // Logical height at uiScale 1. PvpChromeController multiplies by overlay uiScale
+        // before layout so three Last 3 rows stay inside TOP on phone-pixel overlays.
         history.viewportHeight(HISTORY_VIEW_HEIGHT);
         VBox historyList = kit.vbox(ID_HISTORY_LIST);
         historyList.pad(4f);
