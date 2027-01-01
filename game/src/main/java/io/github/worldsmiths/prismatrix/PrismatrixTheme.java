@@ -87,7 +87,16 @@ public final class PrismatrixTheme {
                         0.240f,
                         0.380f,
                         1f)
-                .withRadioVariation("chip", 0.106f, 0.153f, 0.275f, 1f)
+                .withRadioVariation(
+                        "chip",
+                        0.106f,
+                        0.153f,
+                        0.275f,
+                        1f,
+                        0.16f,
+                        0.48f,
+                        0.78f,
+                        1f)
                 .withLabelVariation("caption", 0.62f, 0.68f, 0.78f, 1f, 0f, 0f, 0f, 0f)
                 .withLabelVariation(
                         "banner", 0.98f, 0.86f, 0.72f, 1f, 0.227f, 0.141f, 0.094f, 1f)
